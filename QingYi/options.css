@@ -1,0 +1,190 @@
+:root {
+  color-scheme: light dark;
+  --paper: #f8f8f3;
+  --surface: #fffefa;
+  --ink: #142e39;
+  --muted: #5d6f76;
+  --line: #dce3de;
+  --accent: #08685f;
+  --button: #08685f;
+  --button-text: white;
+  --tint: #e4f3ed;
+  --warn: #9a5010;
+  --error: #fbeddf;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #152228;
+    --surface: #1f3138;
+    --ink: #ecf3f2;
+    --muted: #aabdbf;
+    --line: #37474c;
+    --accent: #83dfc9;
+    --button: #7edbc8;
+    --button-text: #0d312e;
+    --tint: #21423f;
+    --warn: #fac28d;
+    --error: #422e22;
+  }
+}
+* { box-sizing: border-box }
+.import { align-items: baseline !important; margin: 8px 0 12px; gap: 16px; }
+.import button { background: var(--tint); padding: 5px 12px; }
+.import details { font-size: 13px; color: var(--muted); }
+.import summary { color: var(--accent); cursor: pointer; }
+[hidden] { display: none !important }
+body {
+  margin: auto;
+  padding: 0 clamp(16px, 4vw, 56px) 40px;
+  max-width: 1220px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px/1.6 "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+}
+button, input, textarea, select {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+button, select, a { cursor: pointer; color: var(--accent); font-weight: 500 }
+button { border-radius: 8px; padding: 5px 8px; white-space: nowrap }
+button:enabled:hover { background: var(--tint) }
+button:disabled { cursor: default; opacity: .5 }
+select { padding: 6px; border-radius: 7px; max-width: 100% }
+option { color: var(--ink); background: var(--surface) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+header, .line, .badge, .toolbar, .search, li, .primary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header { padding: 27px 0; border-bottom: 1px solid var(--line) }
+h1, h2 { font-weight: 650; margin: 0; line-height: 1.45 }
+h1 { font-size: 23px; letter-spacing: 1px }
+h2 { font-size: 21px }
+section { scroll-margin-top: 20px }
+kbd { font: 600 12px/1.5 "Segoe UI", sans-serif; padding: 2px 6px; border: 1px solid var(--line); border-radius: 5px; color: var(--accent); background: var(--surface); white-space: nowrap }
+.editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--tint) }
+textarea:focus-visible { outline: none }
+.badge {
+  padding: 4px 11px;
+  color: var(--accent);
+  background: var(--tint);
+  margin-left: auto;
+  gap: 5px;
+  font-size: 13px;
+  border-radius: 20px;
+}
+.badge svg { width: 16px }
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
+  gap: clamp(28px, 5vw, 80px);
+  margin-top: 34px;
+  align-items: start;
+}
+.line { justify-content: space-between }
+p { color: var(--muted); margin: 7px 0 18px }
+.note { margin: 15px 0 12px; line-height: 1.8 }
+.note, a, #summary, #length, .size { font-size: 13px }
+a { text-decoration: none }
+a:hover { text-decoration: underline }
+.editor, #list, .search, #filter {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.editor { padding: 14px 20px 0; border-radius: 17px }
+.editor .line { margin-right: -6px }
+#source { margin-left: -8px }
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 95px;
+  height: clamp(120px, 17vh, 210px);
+  resize: vertical;
+  margin: 12px 0;
+  border-radius: 4px;
+  font-size: 17px;
+  line-height: 1.65;
+}
+::placeholder, #summary, #length, #clear, #copy, .size { color: var(--muted) }
+#length, .size, #summary { font-variant-numeric: tabular-nums }
+#length.over { color: var(--warn) }
+.primary { background: var(--button); color: var(--button-text); padding: 9px 15px; border-radius: 10px }
+.primary:enabled:hover { background: var(--button); filter: brightness(1.12) }
+.editor .controls { margin-right: 0; padding-bottom: 18px }
+.translation { padding: 15px 0 20px; border-top: 1px solid var(--line) }
+#direction { color: var(--accent); font-weight: 600 }
+#output {
+  margin-top: 13px;
+  min-height: 95px;
+  max-height: 34vh;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 17px;
+  line-height: 1.8;
+}
+#output:empty::before { content: "译文将显示在这里"; color: var(--muted) }
+#output.warning { font-size: 15px; color: var(--warn) }
+#locate { margin: 6px -7px 0 }
+.toolbar { margin: 0 0 14px }
+.search { gap: 8px; padding: 9px 12px; flex: 1; min-width: 0; color: var(--muted) }
+.search input { color: var(--ink); width: 100%; min-width: 0; outline: 0 }
+.search:focus-within { border-color: var(--accent) }
+#filter { padding: 8px; height: 42px; color: var(--ink) }
+#task { padding: 10px 15px; margin-bottom: 12px; background: var(--tint); color: var(--accent); border-radius: 11px }
+#task.warning { color: var(--warn); background: var(--error) }
+#task button { color: inherit; text-decoration: underline }
+progress { width: 100%; display: block; accent-color: var(--accent); height: 7px; margin: 4px 0 }
+#list { padding: 0; list-style: none; margin: 0; max-height: max(280px, calc(100vh - 335px)); overflow-y: auto; overscroll-behavior: contain }
+li { margin: 0 17px; min-height: 57px; padding: 6px 0; gap: 13px }
+li:not([hidden]) ~ li { border-top: 1px solid var(--line) }
+.code {
+  padding: 3px;
+  background: var(--paper);
+  border-radius: 5px;
+  width: 32px;
+  flex: none;
+  text-align: center;
+  font: 600 12px/1.65 "Segoe UI", sans-serif;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.language { font-size: 15px; font-weight: 500 }
+.size { margin-left: auto; white-space: nowrap }
+.action, .bundled { text-align: center; width: 58px; flex: none; font-size: 13px }
+.bundled { color: var(--muted) }
+.action { background: var(--tint) }
+.action:enabled:hover { background: var(--button); color: var(--button-text) }
+.action.remove { color: var(--muted); background: transparent }
+.action.remove:enabled:hover { color: var(--warn); background: var(--error) }
+#empty { text-align: center; padding: 30px 0 }
+@media (max-width: 810px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 25px }
+  body { max-width: 640px }
+  header { padding: 16px 0 }
+  #list { max-height: 60vh }
+  #output { min-height: 56px }
+}
+@media (max-width: 440px) {
+  li { margin: 0 10px; gap: 7px }
+  .editor { padding: 11px 14px 0 }
+  .language { font-size: 14px }
+  .size, #summary { font-size: 12px }
+  .code { display: none }
+  .primary { padding: 8px 11px }
+}

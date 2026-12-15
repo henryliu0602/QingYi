@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>轻译</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="languages.js" defer></script>
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" width="30" height="30" alt="">
+    <h1>轻译</h1>
+    <span id="version">v1.1</span>
+    <span class="offline">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 2.6C9.3 4.5 6.7 5.2 4.1 5.8v5.4c0 5.4 3.4 8.4 7.9 10.2 4.5-1.8 7.9-4.8 7.9-10.2V5.8C17.3 5.2 14.7 4.5 12 2.6Z"/>
+        <path d="m8.7 11.8 2.2 2.2 4.5-4.7"/>
+      </svg>
+      本机离线
+    </span>
+  </header>
+  <main>
+    <div id="update" hidden>
+      <button id="reload" class="action primary">重新加载轻译，启用 Alt + J</button>
+      <p>加载完成后，请刷新要翻译的网页。</p>
+    </div>
+    <div class="route">
+      <label class="picker">
+        <select id="source" aria-label="原文语言" disabled>
+          <option value="auto">自动识别</option>
+        </select>
+        <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
+      </label>
+      <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
+      <span>简体中文</span>
+    </div>
+    <button id="page" class="action primary" disabled>
+      <svg id="documentIcon" aria-hidden="true" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="2.4"/>
+        <path d="M3 8.5h18m-14 4h10m-10 4h6"/>
+      </svg>
+      <svg id="restoreIcon" hidden aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M3 4.5v6h6M3.2 10a9 9 0 1 1 .6 5.5"/>
+      </svg>
+      <span id="pageLabel">翻译整页</span>
+      <kbd id="pageKey">Alt + J</kbd>
+    </button>
+    <div id="report" hidden>
+      <div id="status" role="status"></div>
+      <progress id="progress" aria-label="整页翻译进度" hidden></progress>
+    </div>
+    <button id="selection" class="action secondary" disabled>
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M9 3.5h1q2 0 2 2 0-2 2-2h1M9 20.5h1q2 0 2-2 0 2 2 2h1M12 5.5v13M8 8H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h4M16 8h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4"/>
+      </svg>
+      <span>翻译选中文字</span>
+      <kbd id="selectionKey">Alt + S</kbd>
+    </button>
+    <button id="text" class="action text">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7"/>
+        <path d="m9 15 1-4 8-8a2.1 2.1 0 0 1 3 3l-8 8-4 1Zm7-10 3 3"/>
+      </svg>
+      <span>文本翻译</span>
+      <span class="entryHint">输入或粘贴</span>
+      <svg class="external" aria-hidden="true" viewBox="0 0 16 16">
+        <path d="M3 13 13 3M5 3h8v8"/>
+      </svg>
+    </button>
+    <p id="keyHint" hidden>可在浏览器的扩展管理页设置快捷键。</p>
+    <div class="gesture">
+      <svg class="mouse" aria-hidden="true" viewBox="0 0 24 24">
+        <rect x="5" y="2" width="14" height="20" rx="7"/>
+        <path d="M5 10h14M12 2v8"/>
+        <path d="M6 9h5V3.4A6 6 0 0 0 6 9Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <div class="settings">
+        <label for="hold">长按划词翻译</label>
+        <div class="duration">
+          拖选文字，按住左键
+          <label class="picker">
+            <select id="delay" aria-label="长按触发时间" disabled>
+              <option value="300">0.3 秒</option>
+              <option value="500" selected>0.5 秒</option>
+              <option value="800">0.8 秒</option>
+              <option value="1200">1.2 秒</option>
+            </select>
+            <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
+          </label>
+        </div>
+      </div>
+      <input type="checkbox" role="switch" id="hold" checked disabled>
+    </div>
+    <div id="alert" role="alert" hidden></div>
+  </main>
+  <footer>
+    <button id="manage">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="m3 7 9-4 9 4-9 4-9-4Zm0 5 9 4 9-4M3 17l9 4 9-4"/>
+      </svg>
+      离线语言包
+      <span id="count"></span>
+      <svg class="chevron" aria-hidden="true" viewBox="0 0 16 16"><path d="m6 4 4 4-4 4"/></svg>
+    </button>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "轻译 · 离线划词与整页翻译",
+  "short_name": "轻译",
+  "version": "1.1.0",
+  "minimum_chrome_version": "116",
+  "description": "长按划词或一键翻译整页为简体中文，支持还原原文。内置 11 种语言，翻译在本机完成。",
+  "icons": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"},
+  "permissions": ["storage","contextMenus","offscreen"],
+  "host_permissions": ["https://firefox-settings-attachments.cdn.mozilla.net/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; object-src 'none'; connect-src 'self' https://firefox-settings-attachments.cdn.mozilla.net; base-uri 'none';"
+  },
+  "action": {
+    "default_title": "轻译",
+    "default_popup": "popup.html",
+    "default_icon": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"}
+  },
+  "background": {"service_worker":"background.js"},
+  "options_ui": {"page":"options.html", "open_in_tab":true},
+  "content_scripts": [{
+    "matches":["http://*/*","https://*/*","file:///*"],
+    "js":["languages.js","page.js","content.js"],
+    "all_frames":true,
+    "run_at":"document_idle"
+  }],
+  "commands": {
+    "translate-page":{"suggested_key":{"default":"Alt+J"},"description":"翻译整页 / 恢复原文"},
+    "selection":{"suggested_key":{"default":"Alt+S"},"description":"翻译选中文字"}
+  }
+}

@@ -1,0 +1,70 @@
+轻译  |  第三方组件、许可与源码
+QingYi  |  Third-party notices and source code
+
+Mozilla 与 Bergamot 项目的贡献者提供了本扩展使用的离线翻译引擎和模型。
+以下 Mozilla 组件和模型依《Mozilla 公共许可证》2.0 版（MPL-2.0）提供。
+许可全文见同目录 MPL-2.0.txt。下列网址可免费获取对应源码和上游资料。
+WASM 仅解压，模型仅更名。扩展保留了原版 JavaScript 及其许可声明。
+引擎所用第三方库的原始声明及许可条款见同目录 DEPENDENCIES.txt。
+
+The Mozilla files below and their source are available under the Mozilla
+Public License, version 2.0. See MPL-2.0.txt or https://www.mozilla.org/MPL/2.0/.
+The engine was decompressed, and the model files were renamed. Their contents
+and the JavaScript binding remain unchanged. Source is available free of charge
+at the links below. See DEPENDENCIES.txt for additional upstream notices.
+
+1. Bergamot Translator  |  WebAssembly
+
+   vendor/bergamot.wasm
+   Firefox Remote Settings 4.0  /  release v0.6.0
+   SHA-256  f38ef807636a7c994afedaab7ff8ffe0d590d21897f05139f747b80fd7bbe926
+   源码及构建脚本 / Source and build scripts
+   https://github.com/mozilla/translations/tree/1de4a085d3a7afb625c51a60aabb5ad298e4059f/inference
+   https://github.com/mozilla/translations/blob/1de4a085d3a7afb625c51a60aabb5ad298e4059f/.gitmodules
+   上游记录和压缩文件 / Record and compressed binary
+   https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-wasm-v2/records
+   https://firefox-settings-attachments.cdn.mozilla.net/main-workspace/translations-wasm-v2/a76f9efe-b185-4a7f-9c3b-5f5d216d12e6.zst
+
+2. Firefox Translations  |  JavaScript
+
+   vendor/bergamot-translator.js
+   v0.6.0+eea6e5a8
+   SHA-256  faff1ef6285b0d26f01787776fd49299dfb756ecb9688aa990c250e66797b47d
+   随附原文件 / Included file, Git blob 4cc89e7b56dfa6d33e9b85deea3fdb9c8c11cffa
+   https://api.github.com/repos/mozilla-firefox/firefox/git/blobs/4cc89e7b56dfa6d33e9b85deea3fdb9c8c11cffa
+   源码和构建脚本 / Source and build scripts
+   https://github.com/mozilla/translations/tree/eea6e5a80aa4ddd86d9cc35ce9a65b79aa3ab96d/inference
+   https://github.com/mozilla-firefox/firefox/tree/main/toolkit/components/translations/bergamot-translator
+
+3. Firefox Translations  |  模型、词表和词汇短表
+   Models, vocabularies and lexical shortlists
+
+   内置模型 / Included model versions
+   en → zh-Hans   2.2
+   ar → en        2.2
+   de → en        2.0
+   es → en        2.0
+   fr → en        2.0
+   it → en        2.0
+   ja → en        2.1
+   ko → en        2.1
+   pt → en        2.0
+   ru → en        2.1
+   vi → en        1.0
+
+   内置模型原件位于 models/<语言代码>/。扩展根目录的 catalog.json 还列出
+   可选语言包。每项均记录文件原名、版本、大小、SHA-256 和下载路径。
+   将 location 接在下面的下载域名后，即可获得对应文件的完整网址。
+
+   Original model data is included in models/<language code>/. For bundled and
+   optional packs, see catalog.json in the extension root for original names,
+   versions, sizes, SHA-256 hashes and locations. Append each location to
+   https://firefox-settings-attachments.cdn.mozilla.net/
+
+   训练代码、模型登记与许可声明 / Training code, registry and license statement
+   https://github.com/mozilla/translations#firefox-translations
+   https://github.com/mozilla/translations/issues/1434
+   https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models/records
+
+轻译是独立项目，未获 Mozilla、Google 或 Microsoft 背书。
+QingYi is independent of Mozilla, Google and Microsoft.

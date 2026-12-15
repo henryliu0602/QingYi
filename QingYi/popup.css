@@ -1,0 +1,169 @@
+:root {
+  color-scheme: light dark;
+  --paper: #fbfaf6;
+  --surface: #fffefa;
+  --ink: #142e39;
+  --muted: #5d6f76;
+  --line: #dfe4df;
+  --accent: #08685f;
+  --button: #08685f;
+  --button-hover: #00584f;
+  --button-text: white;
+  --tint: #e4f3ed;
+  --warn: #9a5010;
+  --off: #9ba9a9;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #152228;
+    --surface: #1f3138;
+    --ink: #ecf3f2;
+    --muted: #aabdbf;
+    --line: #37474c;
+    --accent: #83dfc9;
+    --button: #7edbc8;
+    --button-hover: #99e4d7;
+    --button-text: #0d312e;
+    --tint: #21423f;
+    --warn: #fac28d;
+    --off: #718084;
+  }
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body {
+  margin: 0;
+  width: 344px;
+  max-height: 560px;
+  overflow-y: auto;
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px/1.5 "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button, select, input {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  margin: 0;
+  padding: 0;
+}
+:disabled { cursor: default }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px }
+svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+header, .offline, .action, .duration, .gesture, #manage {
+  display: flex;
+  align-items: center;
+}
+header { padding: 18px 20px 16px; gap: 9px }
+h1 { font-size: 20px; letter-spacing: 1px; margin: 0; font-weight: 700 }
+#version { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums }
+.offline {
+  margin-left: auto;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 18px;
+  color: var(--accent);
+  background: var(--tint);
+  padding: 4px 9px 4px 7px;
+}
+.offline svg { width: 15px; height: 15px }
+main { padding: 0 20px }
+#update p { margin: 5px 0 12px; font-size: 12px; color: var(--muted) }
+.route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 14px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+  font-weight: 500;
+}
+.arrow { color: var(--muted); justify-self: center }
+.picker { display: block; position: relative; color: var(--accent); border-radius: 8px }
+.picker:has(:enabled):hover { background: var(--tint) }
+.picker select {
+  border-radius: inherit;
+  padding: 9px 24px 9px 8px;
+  width: 100%;
+  text-align: center;
+  text-overflow: ellipsis;
+}
+.picker option { color: var(--ink); background: var(--surface) }
+.picker svg { position: absolute; top: calc(50% - 7px); right: 9px; width: 14px; height: 14px; pointer-events: none }
+.action {
+  width: 100%;
+  padding: 0 14px;
+  min-height: 46px;
+  gap: 10px;
+  border-radius: 11px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.primary { background: var(--button); color: var(--button-text) }
+.primary:enabled:hover { background: var(--button-hover) }
+.primary:disabled { opacity: .58 }
+.secondary { margin-top: 9px; border: 1px solid var(--line); background: var(--surface) }
+.secondary:enabled:hover { background: var(--tint); color: var(--accent) }
+.secondary:disabled { background: transparent; color: var(--muted); font-weight: 400 }
+.text { margin-top: 9px; color: var(--accent); background: var(--tint) }
+.text:hover { background: color-mix(in srgb, var(--accent) 10%, var(--tint)) }
+.entryHint { margin-left: auto; font-size: 12px; font-weight: 500 }
+.external { width: 14px; height: 14px; margin-left: -6px }
+kbd {
+  margin-left: auto;
+  font: 500 12px/1.5 "Segoe UI", Arial, sans-serif;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  padding: 1px 6px;
+  border-radius: 5px;
+  letter-spacing: .2px;
+}
+#report, #alert, #keyHint { color: var(--muted); font-size: 12px; margin: 10px 2px 0 }
+kbd.unset { border: none; padding: 0; font-weight: 400 }
+#report.warning, #alert { color: var(--warn) }
+progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: var(--accent) }
+.gesture { gap: 10px; margin: 20px 0 16px; padding: 0 3px }
+.mouse { align-self: flex-start; margin-top: 1px; color: var(--muted) }
+.settings > label { font-weight: 600; cursor: pointer }
+.duration { margin-top: 3px; font-size: 12px; color: var(--muted); gap: 3px }
+.duration .picker { background: var(--tint); border-radius: 6px }
+.duration select { padding: 3px 21px 3px 8px; font-weight: 600 }
+.duration svg { right: 5px; width: 12px; stroke-width: 2 }
+.duration:has(:disabled) .picker { color: var(--muted); background: var(--line) }
+#hold { background: var(--off); width: 36px; height: 21px; border-radius: 15px; margin-left: auto; padding: 3px }
+#hold::before { content: ""; display: block; background: var(--surface); width: 15px; height: 15px; border-radius: 50% }
+#hold:checked { background: var(--button) }
+#hold:checked::before { transform: translateX(15px); background: var(--button-text) }
+#alert { margin-bottom: 12px }
+footer { border-top: 1px solid var(--line) }
+#manage { padding: 14px 23px; width: 100%; text-align: left; gap: 10px; font-weight: 500 }
+#manage:hover { color: var(--accent); background: var(--tint) }
+#manage:focus-visible { outline-offset: -4px }
+#manage > svg { color: var(--muted) }
+#manage .chevron { width: 15px; height: 15px; margin-left: -5px }
+#count { margin-left: auto; color: var(--muted); font-size: 12px; font-weight: 400 }
+@media (prefers-reduced-motion: no-preference) {
+  button, #hold { transition: background-color .14s }
+  #hold::before { transition: transform .14s }
+}
+@media (forced-colors: active) {
+  button, select, #hold { border: 1px solid ButtonText }
+  #hold { appearance: auto }
+  #hold::before { display: none }
+}

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>轻译 · 离线翻译与语言包</title>
+  <link rel="stylesheet" href="options.css">
+  <script src="languages.js" defer></script>
+  <script src="packs.js" defer></script>
+  <script src="options.js" defer></script>
+</head>
+<body>
+  <header>
+    <img src="icons/48.png" width="34" height="34" alt="">
+    <h1>轻译</h1>
+    <span class="badge">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M12 2.6C9.3 4.5 6.7 5.2 4.1 5.8v5.4c0 5.4 3.4 8.4 7.9 10.2 4.5-1.8 7.9-4.8 7.9-10.2V5.8C17.3 5.2 14.7 4.5 12 2.6Z"/>
+        <path d="m8.7 11.8 2.2 2.2 4.5-4.7"/>
+      </svg>
+      本机离线
+    </span>
+  </header>
+  <main>
+    <section id="text" class="translate" aria-labelledby="translationTitle">
+      <h2 id="translationTitle">文本翻译</h2>
+      <p>在下方粘贴或输入文字，按 <kbd>Ctrl + Enter</kbd> 翻译。轻译不保存翻译记录。</p>
+      <div class="editor">
+        <div class="line">
+          <select id="source" aria-label="原文语言"><option value="auto">自动识别</option></select>
+          <button id="clear" disabled>清空</button>
+        </div>
+        <textarea id="input" dir="auto" aria-label="待翻译的文字" autocomplete="off" spellcheck="false" placeholder="输入外语文字，如 Good morning!"></textarea>
+        <div class="line controls">
+          <span id="length">0 / 5,000</span>
+          <button class="primary" id="translate" disabled title="Ctrl + Enter">翻译为简体中文
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+          </button>
+        </div>
+        <div class="translation">
+          <div class="line">
+            <strong id="direction">简体中文</strong>
+            <button id="copy" disabled>复制译文</button>
+          </div>
+          <div id="output" role="status"></div>
+          <button id="locate" hidden>查看需要的语言包</button>
+        </div>
+      </div>
+      <p class="note">英语直接译为简体中文，其他语言经英语转译。短词识别不准时，可手动指定原文语言。</p>
+      <a href="vendor/NOTICE.txt" target="_blank" rel="noopener">开源组件与许可</a>
+    </section>
+    <section id="packs" class="packs" aria-labelledby="packsTitle">
+      <div class="line">
+        <h2 id="packsTitle">离线语言包</h2>
+        <span id="summary"></span>
+      </div>
+      <p>内置语言直接可用。其他语种可从 Mozilla 下载，也可从本地导入。</p>
+      <div class="line import">
+        <button id="importPack">导入语言包</button>
+        <input type="file" accept=".qypack" id="packFile" hidden>
+        <details><summary>下载失败怎么办？</summary>
+          可在其他电脑上下载，再导入 .qypack 文件。备用助手需要 Node.js 18+ 和 curl。在安装指南所在文件夹，Windows 用户可双击「备用语言包下载助手.cmd」，macOS 或 Linux 用户可运行 node QingYi/pack-helper.cjs，按提示输入语种代码。
+        </details>
+      </div>
+      <div class="toolbar">
+        <label class="search">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m16 16 5 5"/></svg>
+          <input id="query" type="search" aria-label="查找语言" placeholder="搜索语言名称或代码" spellcheck="false" autocomplete="off">
+        </label>
+        <select id="filter" aria-label="筛选语言包">
+          <option value="all">全部语言</option>
+          <option value="bundled">内置</option>
+          <option value="installed">已下载</option>
+          <option value="available">可下载</option>
+        </select>
+      </div>
+      <div id="task" hidden>
+        <div class="line">
+          <span id="message" role="status"></span>
+          <button id="cancel" hidden>取消</button>
+          <button id="retry" hidden>重试</button>
+        </div>
+        <progress id="progress" hidden max="100" aria-label="语言包下载进度"></progress>
+      </div>
+      <ul id="list"></ul>
+      <p id="empty" hidden>没有符合条件的语言包。</p>
+    </section>
+  </main>
+  <template id="row">
+    <li>
+      <span class="code" aria-hidden="true"></span>
+      <span class="language"></span>
+      <span class="size"></span>
+      <span class="bundled">内置</span>
+      <button class="action"></button>
+    </li>
+  </template>
+</body>
+</html>

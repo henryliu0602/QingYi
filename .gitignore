@@ -1,0 +1,13 @@
+/dist/
+/.cache/
+/QingYi/models/
+/QingYi/vendor/bergamot.wasm
+*.qypack
+*.zip
+*.part
+*.pyc
+__pycache__/
+.DS_Store
+Thumbs.db
+.env
+.env.*
