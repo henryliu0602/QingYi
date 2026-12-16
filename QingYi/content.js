@@ -5,7 +5,7 @@
   const topFrame = window === window.top;
   const prefs = {hold:true, delay:500, source:'auto', installed:[]};
   const settingsReady = chrome.storage.local.get(prefs).then(v=>Object.assign(prefs,v)).catch(()=>prefs);
-  let lastPageKey = -Infinity;
+  let lastPageKey = -Infinity, lastSelectionKey = -Infinity, readings;
   chrome.storage.onChanged.addListener((changes,area)=>{
     if (area !== 'local') return;
     for (const key in prefs) if (changes[key]) prefs[key] = changes[key].newValue;
@@ -32,6 +32,7 @@
     '.foot{border-top:1px solid var(--line);padding-top:7px;font-size:13px}.copy{font-weight:600}',
     '.ribbon{right:16px;bottom:18px;padding:8px 10px 8px 14px;max-width:calc(100vw - 32px);font-size:13px;gap:9px}',
     '.ribbon button:not(.close){background:var(--muted)}.issue{color:#ae6025}',
+    globalThis.QYPronunciation?.css || '',
     '@media(prefers-color-scheme:dark){.box{--fg:#eaf3f3;--sub:#b5c7ca;--line:#3a4e53;--bg:#17272c;--teal:#83e2ce;--muted:#254540}.issue{color:#ffca88}}'
   ].join('');
   function make(tag, cls, label) {
@@ -71,6 +72,8 @@
   }
   function closeCard() {
     sequence++;
+    readings?.clear();
+    readings=null;
     card?.remove();
     card=null;
     unmount();
@@ -156,10 +159,16 @@
     const packs=button('离线语言包','',manage);
     const retry=button('重试','',()=>update());
     foot.append(note,make('span','spacer'),packs,retry,copy);
-    card.append(header,out,foot);
+    // A tab opened before reloading an unpacked extension may still have
+    // the previous manifest's script list. Keep translation available.
+    const pronunciation=readings=globalThis.QYPronunciation?.create(make,button,()=>place(selection.rect));
+    card.append(header);
+    if (pronunciation) card.append(pronunciation.panel);
+    card.append(out,foot);
     shadow.append(card);
     async function update() {
       const id=++sequence;
+      pronunciation?.clear();
       copy.hidden=packs.hidden=retry.hidden=true;
       select.options[0].text='自动识别';
       note.textContent='本机离线';
@@ -169,7 +178,17 @@
       try {
         if (!selection.text) throw Error('请先在网页上选中文字。');
         if (selection.text.length>12000) throw Error('已选超过 12000 个字符，请缩短选区或使用整页翻译。');
-        const res = await translate([selection.text],[selection.lang],select.value);
+        let source=select.value;
+        const word=globalThis.QYPronunciation?.normalize(selection.text);
+        if (word && (source==='auto' || source==='en')) {
+          const info=await chrome.runtime.sendMessage({cmd:'word-info',word,source,lang:selection.lang}).catch(()=>null);
+          if (id!==sequence) return;
+          if (info?.ipa) {
+            pronunciation.render(word,info.ipa);
+            source='en';
+          }
+        }
+        const res = await translate([selection.text],[selection.lang],source);
         if (id!==sequence) return;
         const code=res.codes[0], name=QYLanguages[code];
         if (name) select.options[0].text='自动 · '+name;
@@ -242,11 +261,13 @@
   window.addEventListener('keydown',e=>{
     if (e.key==='Escape') {cancelPress();closeCard();}
     if (e.isTrusted && !e.repeat && !e.isComposing && e.altKey && !e.shiftKey &&
-        !e.ctrlKey && !e.metaKey && e.code==='KeyJ' && chrome.runtime?.id) {
-      chrome.runtime.sendMessage({cmd:'page-key'}).catch(()=>{});
+        !e.ctrlKey && !e.metaKey && chrome.runtime?.id) {
+      if (e.code==='KeyJ') chrome.runtime.sendMessage({cmd:'page-key'}).catch(()=>{});
+      if (e.code==='KeyS' && textRange()) chrome.runtime.sendMessage({cmd:'selection-key'}).catch(()=>{});
     }
   },true);
   window.addEventListener('resize',()=>{if(card) closeCard();});
+  window.addEventListener('pagehide',closeCard);
   window.addEventListener('scroll',e=>{if(card && e.target!==host && !press) closeCard();},{capture:true,passive:true});
 
   function renderProgress(state) {
@@ -323,6 +344,11 @@
     if (sender.id!==chrome.runtime.id || !['page','status','selection'].includes(msg.cmd)) return;
     if (msg.hotkey && msg.cmd==='selection' && (!document.hasFocus() ||
           document.activeElement?.tagName==='IFRAME')) return;
+    if (msg.hotkey && msg.cmd==='selection') {
+      const now=performance.now();
+      if (now-lastSelectionKey<380) return;
+      lastSelectionKey=now;
+    }
     settingsReady.then(()=>{
       const selected=textRange();
       if (msg.cmd==='page') togglePage(msg.hotkey);

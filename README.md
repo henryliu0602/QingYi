@@ -2,15 +2,23 @@
 
 # 轻译 QingYi
 
-在 Chrome 和 Edge 里长按划词，或一键将外文网页译成简体中文。下载一次，内置 11 种语言断网可用。无需账号、API 密钥或本地服务器。
+在 Chrome 和 Edge 里长按英文单词，查看音标、听英音和美音、读中文译文。也可以一键翻译整页，再按一次恢复原文。内置 11 种语言，翻译和朗读均可离线使用。
 
-**[下载完整离线包](https://github.com/henryliu0602/QingYi/releases/latest/download/QingYi-1.1.0-offline.zip)** · [所有版本与 SHA-256 校验文件](https://github.com/henryliu0602/QingYi/releases) · [隐私与权限](PRIVACY.md)
+**[下载 v1.2.1 离线包](https://github.com/henryliu0602/QingYi/releases/download/v1.2.1/QingYi-1.2.1-offline.zip)** · [试听英美发音](https://github.com/henryliu0602/QingYi/releases/download/v1.2.1/QingYi-1.2.1-pronunciation.wav) · [所有版本与校验文件](https://github.com/henryliu0602/QingYi/releases) · [隐私与权限](PRIVACY.md)
 
-> 请下载 **QingYi-1.1.0-offline.zip**。绿色 Code 按钮和 Release 下的 Source code 提供开发源码，需另行构建才能使用。完整包解压后约 448 MB。
+> 请下载 **QingYi-1.2.1-offline.zip**（约 357 MiB，解压后约 542 MiB）。绿色 Code 按钮和 Release 下的 Source code 提供开发源码，需另行构建才能使用。
 
-| 鼠标长按选中的文字 | 整页翻译与恢复 |
+| 英语单词与发音 | 整页翻译与恢复 |
 | --- | --- |
-| ![在原文旁查看中文译文](docs/selection.png) | ![一键将多语种示例页翻成中文](docs/whole.png) |
+| ![water 的英美音标、播放按钮和中文释义](docs/word.png) | ![一键将多语种示例页翻成中文](docs/whole.png) |
+
+## 听一个单词的两种读音
+
+在普通网页上选中 `water` 或 `tomato`，按 **Alt + S**。点击「英音」「美音」或相应音标播放，再点一次停止。首次合成可能需要几秒钟。v1.2.1 使用 Lewis 英式男声和 Heart 美式女声，英音按正常语速朗读。[试听新旧英音对比](https://github.com/henryliu0602/QingYi/releases/download/v1.2.1/QingYi-1.2.1-UK-comparison.wav)中，每个词先读旧版，再读新版。
+
+仅选中一个英文单词时显示发音区。若语言识别有误，在浮窗顶部选「英语」。部分生僻词可能缺少音标或某一口音，多音词默认使用常见读音。缺少读音时会尝试匹配本机对应口音的系统语音。
+
+**已有旧版**　完整解压新包，把原位置的 `QingYi` 文件夹换成新版。到扩展管理页重新加载轻译，刷新打开的网页。两个浏览器分别操作一次，无需卸载。
 
 ## 在新电脑上安装
 
@@ -19,7 +27,7 @@
 3. 选中和说明文件并排的 **QingYi** 文件夹。正确的文件夹里能直接看到 `manifest.json`。安装后请保留这个目录。若两个浏览器都要用，在各自的扩展管理页加载同一个文件夹。
 4. 刷新原先打开的网页。点工具栏的扩展图标找到轻译，可以把它固定到工具栏。
 
-适用于支持 Manifest V3 和本地加载扩展的桌面版 Chrome 或 Edge，建议使用最新版。清单要求 Chromium 116 或更高版本。已在 Windows 的 Chrome 和 Edge 验证。macOS、Linux 使用相同的扩展文件，尚未在这两个系统上实机验证。受单位策略管理的浏览器可能禁止加载本地扩展。
+适用于支持 Manifest V3 和本地加载扩展的桌面版 Chrome 或 Edge，清单要求 Chromium 116 或更高版本。新版已在 Windows 的 Edge 上验证断网朗读。macOS、Linux 使用相同的扩展文件，尚未在这两个系统上实机验证。受单位策略管理的浏览器可能禁止加载本地扩展。
 
 <img src="docs/menu.png" alt="轻译菜单" width="288" align="right">
 
@@ -59,7 +67,6 @@ node QingYi/pack-helper.cjs th
 - 整页翻译处理普通网页的可见正文和后续加载的文字，跳过输入框、代码等区域。嵌套框架、特殊网页组件、图片或扫描件里的文字不在整页翻译范围内。
 - 浏览器内置 PDF 阅读器、内部页面和扩展商店等受限页面可复制文字到「文本翻译」。本地 HTML 需自行在扩展详情页允许访问文件网址。
 - 首次翻译和切换语言要加载模型。长页面需要更多时间和内存。翻译可能有误，请对照原文核实重要内容。
-- 更新时先解压新包，确认文件完整。用新版本替换原位置的 QingYi 文件夹，在扩展管理页点轻译的重新加载按钮，再刷新网页。
 
 ## 从源码构建
 
@@ -71,7 +78,7 @@ node QingYi/pack-helper.cjs th
 python tools/build.py
 ```
 
-脚本只下载内置的 11 个语言方向和引擎，缓存已验证的文件，检查 34 个模型文件，实际执行所有内置语言的翻译，再把完整 ZIP 和校验文件写入 `dist/`。已有完整安装包时，也可复用解压后的本地资源，完全离线构建或单独运行测试。
+脚本获取内置翻译模型、英美语音和运行库，从固定版本的 Misaki 数据生成英语词典。完成校验后，脚本会测试全部 11 种语言的翻译，并把 ZIP 和校验文件写入 `dist/`。如已有同版本的完整安装包，也可从解压目录完全离线构建或单独运行测试。
 
 ```sh
 python tools/build.py --from-dir "/path/to/QingYi"
@@ -80,4 +87,4 @@ node tests/smoke.cjs "/path/to/QingYi"
 
 ## 致谢与第三方许可
 
-轻译使用 [Mozilla Firefox Translations](https://github.com/mozilla/translations) 的模型与 Bergamot 翻译引擎。上游代码、模型、版本、源码地址与相应许可见 [NOTICE](QingYi/vendor/NOTICE.txt)、[MPL-2.0](QingYi/vendor/MPL-2.0.txt) 和 [依赖库声明](QingYi/vendor/DEPENDENCIES.txt)。本项目独立于 Mozilla、Google 和 Microsoft。
+轻译使用 [Mozilla Firefox Translations](https://github.com/mozilla/translations) 的模型与 Bergamot 翻译引擎。单词朗读使用 [Misaki](https://github.com/hexgrad/misaki) 的英语发音数据、[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) 语音模型和 ONNX Runtime Web。上游来源和许可见 [NOTICE](QingYi/vendor/NOTICE.txt)、[词典说明](QingYi/words/MISAKI-NOTICE.txt)、[MPL-2.0](QingYi/vendor/MPL-2.0.txt) 和 [依赖库声明](QingYi/vendor/DEPENDENCIES.txt)。本项目独立于 Mozilla、Google 和 Microsoft。

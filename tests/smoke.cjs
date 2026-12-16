@@ -46,7 +46,10 @@ function checkExtension() {
   const files = new Set([
     m.background.service_worker, ...Object.values(m.icons), ...Object.values(m.action.default_icon),
     ...m.content_scripts.flatMap(s => [...s.js, ...(s.css || [])]),
-    'engine.js', 'vendor/bergamot-translator.js', 'vendor/NOTICE.txt', 'vendor/MPL-2.0.txt'
+    'engine.js', 'vendor/bergamot-translator.js', 'vendor/NOTICE.txt', 'vendor/MPL-2.0.txt',
+    'lookup.js', 'words/forms.js', 'voice.mjs', 'audio-host.js', 'pronunciation.js',
+    'voice/ort.wasm.bundle.min.mjs', 'voice/ort-wasm-simd-threaded.wasm',
+    'voice/ort-wasm-simd-threaded.mjs', 'voice/tokenizer.json'
   ]);
   for (const html of [m.action.default_popup, m.options_ui.page, 'offscreen.html']) {
     for (const [, link] of source(html).matchAll(/\b(?:src|href)=["']([^"']+)["']/gi)) {
@@ -61,6 +64,18 @@ function checkExtension() {
   assert.equal(sha256(read('vendor/bergamot.wasm')),
     'f38ef807636a7c994afedaab7ff8ffe0d590d21897f05139f747b80fd7bbe926', 'WASM SHA-256');
   console.log('PASS  Manifest v' + m.version + ', referenced resources, JS syntax and WASM SHA-256');
+  for (const [file, expected] of Object.entries(require('../tools/words.json'))) {
+    assert.equal(sha256(read('words/'+file)), expected, file);
+  }
+  for (const [file, expected] of Object.entries({
+    'voice/bm_lewis.bin':'b8f671cef828c30e66fdf0b0756a76bba58f6bb3398cbbf27058642acbcedb97',
+    'voice/af_heart.bin':'d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b',
+    'voice/model.onnx':'fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478'
+  })) assert.equal(sha256(read(file)), expected, file);
+  const water = json('words/w.json').water;
+  assert.equal(water.length,4);
+  assert(water.every(Boolean) && water[0] !== water[1] && water[2] !== water[3]);
+  console.log('PASS  English pronunciation data, UK/US voices and Kokoro model');
 }
 
 function checkModels() {

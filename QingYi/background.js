@@ -1,5 +1,5 @@
 'use strict';
-importScripts('languages.js');
+importScripts('languages.js','words/forms.js','lookup.js');
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
@@ -41,7 +41,7 @@ async function openEngine() {
     if (!contexts.length) {
       await chrome.offscreen.createDocument({
         url:'offscreen.html',reasons:['WORKERS'],
-        justification:'通过独立的 Web Worker 在本机运行离线翻译模型，以免阻塞网页。'
+        justification:'通过独立的 Web Worker 运行离线翻译与英文单词发音模型，以免阻塞网页。'
       });
     }
   })();
@@ -180,12 +180,19 @@ async function translate({texts,langs,source}) {
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if (sender.id !== chrome.runtime.id) return;
-  if (msg.cmd==='page-key' && sender.tab) {
+  if (msg.cmd==='word-info' || msg.cmd==='word-audio') {
+    QYLookup(msg).then(reply,()=>reply({error:'无法读取本地发音文件'}));
+    return true;
+  }
+  if ((msg.cmd==='page-key' || msg.cmd==='selection-key') && sender.tab) {
     // Some browser hosts deliver the keystroke to the page rather than commands.
     // Respect the user's binding, including explicitly disabling the shortcut.
     chrome.commands.getAll().then(commands=>{
-      const binding=commands.find(c=>c.name==='translate-page')?.shortcut;
-      if (binding?.toLowerCase()==='alt+j') return send(sender.tab,'page',0,true);
+      const page=msg.cmd==='page-key';
+      const binding=commands.find(c=>c.name===(page?'translate-page':'selection'))?.shortcut;
+      if (binding?.toLowerCase()===(page?'alt+j':'alt+s')) {
+        return send(sender.tab,page?'page':'selection',page?0:sender.frameId,true);
+      }
     }).then(()=>reply(true),()=>reply(false));
     return true;
   }

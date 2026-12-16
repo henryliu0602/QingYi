@@ -6,9 +6,12 @@ import json
 from pathlib import Path
 import re
 import shutil
+import string
 import subprocess
+import sys
 import tempfile
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+from voice import install_voice
 
 ROOT = Path(__file__).resolve().parents[1]
 EXT = ROOT / 'QingYi'
@@ -20,6 +23,8 @@ SOURCES = """
     background.js catalog.json content.js engine.js languages.js manifest.json
     offscreen.html offscreen.js options.css options.html options.js pack-helper.cjs
     packs.js page.js popup.css popup.html popup.js
+    audio-host.js lookup.js pronunciation.js voice.mjs
+    words/forms.js words/MISAKI-APACHE-2.0.txt words/MISAKI-NOTICE.txt
     icons/16.png icons/32.png icons/48.png icons/128.png
     vendor/bergamot-translator.js vendor/NOTICE.txt vendor/MPL-2.0.txt vendor/DEPENDENCIES.txt
 """.split()
@@ -97,12 +102,34 @@ def install_asset(item, folder, offline):
     print('Verified', name, flush=True)
 
 
+def pronunciations(folder, offline):
+    words, voice = folder / 'words', folder / 'voice'
+    expected = json.loads((ROOT / 'tools/words.json').read_text('utf-8'))
+    if sorted(expected) != [letter + '.json' for letter in string.ascii_lowercase]:
+        raise ValueError('Unexpected dictionary manifest')
+    if offline:
+        for name in expected:
+            shutil.copyfile(offline / 'words' / name, words / name)
+    else:
+        subprocess.run([sys.executable, str(ROOT / 'tools/ipa/generate.py'), str(words)], check=True)
+    for name, sha in expected.items():
+        if digest(words / name) != sha:
+            raise ValueError('Unexpected pronunciation data in ' + name)
+    voice.mkdir()
+    install_voice(voice, offline)
+    return ['QingYi/words/' + n for n in expected] + [
+        'QingYi/voice/' + name for name in (
+            'model.onnx', 'tokenizer.json', 'af_heart.bin', 'bm_lewis.bin', 'Apache-2.0.txt',
+            'ort-MIT.txt', 'ort-ThirdParty.txt', 'ort.wasm.bundle.min.mjs',
+            'ort-wasm-simd-threaded.mjs', 'ort-wasm-simd-threaded.wasm')]
+
+
 def pack(folder, files, output):
     checks = ''.join(f'{digest(folder / name)}  {name}\n' for name in files)
     (folder / 'CHECKSUMS.txt').write_bytes(checks.encode())
     with ZipFile(output, 'w') as archive:
         for name in files + ['CHECKSUMS.txt']:
-            info = ZipInfo(name, date_time=(2026, 1, 1, 0, 0, 0))
+            info = ZipInfo(name, date_time=(2026, 12, 16, 0, 0, 0))
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             archive.writestr(info, (folder / name).read_bytes(), compress_type=ZIP_DEFLATED, compresslevel=6)
@@ -110,6 +137,16 @@ def pack(folder, files, output):
         failed = archive.testzip()
         if failed:
             raise ValueError('ZIP integrity check failed at ' + failed)
+
+
+def preserve_release_endings(folder):
+    # Git checks out text with LF. Match the existing v1.2.1 ZIP byte for byte.
+    catalog = folder / 'catalog.json'
+    catalog.write_bytes(catalog.read_text('utf-8').replace('\n', '\r\n').encode())
+    for name in ('background.js', 'content.js', 'manifest.json', 'offscreen.html',
+                 'offscreen.js', 'pack-helper.cjs'):
+        file = folder / name
+        file.write_bytes(file.read_text('utf-8').removesuffix('\n').encode() + b'\r\n')
 
 
 def main():
@@ -130,9 +167,13 @@ def main():
         for name in names:
             (temp / name).parent.mkdir(exist_ok=True, parents=True)
             shutil.copyfile(ROOT / name, temp / name)
+        if VERSION == '1.2.1':
+            preserve_release_endings(folder)
+        names.extend(pronunciations(folder, args.from_dir))
         jobs = list(assets())
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             list(pool.map(lambda item: install_asset(item, folder, args.from_dir), jobs))
+        subprocess.run(['node', '--check', str(folder / 'voice.mjs')], check=True)
         subprocess.run(['node', str(ROOT / 'tests/smoke.cjs'), str(folder)], check=True)
         pack(temp, sorted(names + ['QingYi/' + name for name, _ in jobs]), temp / filename)
         (temp / filename).replace(dist / filename)

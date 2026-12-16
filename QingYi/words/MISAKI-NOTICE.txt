@@ -1,0 +1,38 @@
+轻译  |  英语单词发音数据
+
+英式与美式单词的发音数据来自 hexgrad 和 Misaki 项目贡献者，适用
+Apache License 2.0。完整许可文本见 MISAKI-APACHE-2.0.txt。
+
+轻译合并了两地的 gold 和 silver 词典。相同拼写优先采用 gold，
+按小写检索，多音词通常取默认读音。保留原始发音编码用于语音合成，
+另外展开双元音及塞擦音，转换为便于阅读的 IPA，调整重音位置和长音
+标记。个别复合词同时支持连写。查不到完整单词时，程序可根据已收录
+的原形推导部分常见的规则词尾。
+
+音标用于辅助学习。地域差异、词义、词性、上下文和连读都会影响发音。
+数据可能有遗漏或误读。程序不会自动按句意判断多音词的读法。
+
+English word pronunciations  |  Misaki
+
+Source project by hexgrad and contributors
+https://github.com/hexgrad/misaki
+Revision fba1236595f2d2bf21d414ba6e57d25256afada3
+https://github.com/hexgrad/misaki/tree/fba1236595f2d2bf21d414ba6e57d25256afada3/misaki/data
+https://github.com/hexgrad/misaki/blob/fba1236595f2d2bf21d414ba6e57d25256afada3/EN_PHONES.md
+
+Source files and Git blob IDs
+gb_gold.json    8c7de92c8bf311dcd145fdde163a9d43ffa7d08a
+gb_silver.json  9c9d24390be5cda8a6c102d845ab012fe3d2ae4b
+us_gold.json    8ef4bdc43cf8e29a8d259e674f3c3d60e1b0376b
+us_silver.json  121ba0c4a4ed40d284a58f9fd1fcaa2003613df0
+
+Modified for QingYi. The four dictionaries were filtered to word entries,
+normalized to lowercase and merged, preferring gold data and default readings.
+Closed spellings were added for a small number of hyphenated words. Original
+phoneme strings are paired with learner-oriented IPA transcriptions derived
+by expanding compact symbols and adjusting stress, vowel length, syllabic
+consonants and rhotic vowels. A few regular inflections can be derived at
+lookup time. The original project does not review these conversions.
+
+This data is provided under Apache License 2.0. See MISAKI-APACHE-2.0.txt.
+https://www.apache.org/licenses/LICENSE-2.0

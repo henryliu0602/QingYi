@@ -66,5 +66,27 @@ at the links below. See DEPENDENCIES.txt for additional upstream notices.
    https://github.com/mozilla/translations/issues/1434
    https://firefox.settings.services.mozilla.com/v1/buckets/main/collections/translations-models/records
 
+4. English pronunciation  |  英语音标与本地合成朗读
+
+   词库包含 Misaki 的英美发音记录及轻译补充的少量词条。词库按首字母分片，
+   并将同一单词的英美音标和朗读数据合并。原始数据的作者、修改说明及许可详见
+   ../words/MISAKI-NOTICE.txt 和 ../words/MISAKI-APACHE-2.0.txt。
+
+   Hexgrad Kokoro-82M v1.0, ONNX Community quantized model and tokenizer,
+   British English voice bm_lewis and American English voice af_heart.
+   Distributed under Apache License 2.0. See ../voice/Apache-2.0.txt.
+   These are synthesized voices. The model, tokenizer and voice data are
+   unmodified. The quantized model was renamed to model.onnx.
+   https://huggingface.co/hexgrad/Kokoro-82M
+   https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/tree/1939ad2a8e416c0acfeecc08a694d14ef25f2231
+   SHA-256  model.onnx   fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478
+   SHA-256  bm_lewis     b8f671cef828c30e66fdf0b0756a76bba58f6bb3398cbbf27058642acbcedb97
+   SHA-256  af_heart     d583ccff3cdca2f7fae535cb998ac07e9fcb90f09737b9a41fa2734ec44a8f0b
+
+   ONNX Runtime Web 1.22.0, Microsoft Corporation, MIT License
+   ../voice/ort.wasm.bundle.min.mjs and ../voice/ort-wasm-simd-threaded.{mjs,wasm}
+   License and notices in ../voice/ort-MIT.txt and ../voice/ort-ThirdParty.txt
+   https://github.com/microsoft/onnxruntime/tree/v1.22.0
+
 轻译是独立项目，未获 Mozilla、Google 或 Microsoft 背书。
 QingYi is independent of Mozilla, Google and Microsoft.

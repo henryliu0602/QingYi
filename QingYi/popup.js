@@ -116,7 +116,7 @@
   $('text').addEventListener('click', () => openTab('text'));
   $('manage').addEventListener('click', () => openTab('packs'));
   $('version').textContent = 'v' + chrome.runtime.getManifest().version;
-  if (chrome.runtime.getManifest().version === '1.0.0') {
+  if (['1.0.0','1.1.0','1.2.0'].includes(chrome.runtime.getManifest().version)) {
     $('update').hidden = false;
     $('reload').addEventListener('click', () => chrome.runtime.reload());
   }
