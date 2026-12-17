@@ -1,11 +1,19 @@
 <div align="center">
   <img src="QingYi/icons/128.png" width="76" alt="轻译图标">
   <h1>轻译 · QingYi</h1>
-  <p><strong>在本机查单词、读屏幕、看双栏论文，或把整个网页翻成中文。</strong></p>
+  <p><strong>在本机听译英文视频、查单词、读屏幕、看双栏论文，或把整个网页翻成中文。</strong></p>
   <p>Windows 桌面版　 ·　 Chrome / Edge 扩展　 ·　 11 种内置语言　 ·　 无需账号</p>
-  <p><a href="https://github.com/henryliu0602/QingYi/releases/download/v1.4.0/QingYi-1.4.0-Windows-x64.zip"><strong>下载 v1.4.0 完整离线包 · Windows x64 · 406 MiB</strong></a></p>
+  <p><a href="https://github.com/henryliu0602/QingYi/releases/download/v1.5.0/QingYi-1.5.0-Windows-x64.zip"><strong>下载 v1.5.0 完整离线包 · Windows x64 · 537 MiB</strong></a></p>
   <p><a href="#start">快速安装</a>　·　<a href="#desktop">桌面取词与读屏</a>　·　<a href="#browser">浏览器翻译</a>　·　<a href="https://github.com/henryliu0602/QingYi/releases/latest">版本与校验</a>　·　<a href="PRIVACY.md">隐私说明</a></p>
 </div>
+
+## 英文视频实时双语字幕
+
+<p align="center"><img src="docs/captions.png" width="540" alt="轻译本机听译测试，英文在上，中文在下"></p>
+
+在视频所在屏幕按 **Ctrl + Alt + V** 或点击桌面版底栏「实时听译」，等到显示「听译中」再播放。鼠标靠近字幕可移动、调字号和切换语言。再次按键停止。
+
+即使视频没有字幕，也能在本机识别英语并翻译。首次启动会预热模型，可在「快捷键」里关闭预热。听译只在开启后读取默认播放设备的混音，其他应用的声音也可能出现。无需麦克风，不保存音频或字幕。背景音乐、口音和多人对白可能影响准确度。[使用与构建说明](desktop-ui/LiveCaptions.md)
 
 ![轻译把移动机器人导航论文的标题、摘要和引言按原版式翻成中文，左侧为原文，右侧为译文](docs/paper.png)
 
@@ -15,6 +23,7 @@
 
 | 想做什么 | 默认快捷键 | 接下来怎么做 |
 | --- | --- | --- |
+| 英文视频双语字幕 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>V</kbd> | 桌面版按一次开启，再按停止 |
 | 在 WPS、PDF 或桌面应用里查词 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> | 开启一次，双击单词或拖选句子。再按关闭 |
 | 翻译屏幕、图片或论文 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd> | 框住文字后松手。读论文时可点「并排」 |
 | 在 Chrome 或 Edge 里查词 | <kbd>Alt</kbd> + <kbd>S</kbd> | 双击或拖选。点卡片上的「关闭划词」即可停用 |

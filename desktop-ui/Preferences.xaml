@@ -26,6 +26,12 @@
        <TextBlock VerticalAlignment="Center" Text="开启 / 关闭自动划词"/>
        <Button DockPanel.Dock="Right" Name="TextKey" Width="184" FontWeight="SemiBold" Foreground="#076958"/>
       </DockPanel>
+      <Border Height="1" Background="#EDF3F1" Margin="0,10"/>
+      <DockPanel LastChildFill="False">
+       <TextBlock VerticalAlignment="Center" Text="开启 / 关闭实时听译"/>
+       <Button DockPanel.Dock="Right" Name="CaptionKey" Width="184" FontWeight="SemiBold" Foreground="#076958"/>
+      </DockPanel>
+      <CheckBox Name="Prewarm" Margin="0,12,0,0" VerticalContentAlignment="Center" Cursor="Hand" Content="  启动时预热听译模型（仅加载模型，不采集声音）"/>
       <TextBlock Text="可用 Ctrl 或 Alt 搭配字母、数字，也可使用 F1 至 F11。" FontSize="12" Foreground="#59736E" TextWrapping="Wrap" Margin="0,13,0,0"/>
      </StackPanel>
     </Border>

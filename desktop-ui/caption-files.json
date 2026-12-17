@@ -1,0 +1,16 @@
+{
+  "encoder.onnx": "68633dced8b8891be5b9309496cd939bbeba9188f1c1774957196f11a491aa25",
+  "decoder.onnx": "a1cbc9eac2d5e3fb6617a218c67ad6daaa7f4e0fd225f08b2c22ab0413c8c257",
+  "joiner.onnx": "aedb7fa697b2ab43f20499826fff7c997eea7d67db77be97769aeeeb726e63b3",
+  "tokens.txt": "b818a60878b9aae978cbb8ad594acbd403d76d1af2e31ef4197c84e2dbdba27c",
+  "node_modules/sherpa-onnx-node/package.json": "1a61325ab02e7495fdd8ae54c028e0f6f5880c3b8bfa35c07af75e29c262541a",
+  "node_modules/sherpa-onnx-node/addon-static-import.js": "5eb1b8b13b33735f95e80dcb9b5a40d9725f7d41394c1496ce61d1d087667c9c",
+  "node_modules/sherpa-onnx-node/addon.js": "acdca08e1f264626382ffa92cfea7c2bef565806de7b79890cb1c822b4566f15",
+  "node_modules/sherpa-onnx-node/streaming-asr.js": "e201af0cf90abbfdd6cb4336c2262d4d85142de09829f7f0f0efe546412d110a",
+  "node_modules/sherpa-onnx-win-x64/package.json": "b778cd3e7a1ca850e8f2764e79b64ac682b7c126b29e1ffb4db22d533cfe9be0",
+  "node_modules/sherpa-onnx-win-x64/index.js": "b6db53e997183ee97dd3f565ac0caea4d98f8f8d931c22ba91e0986700f760bc",
+  "node_modules/sherpa-onnx-win-x64/onnxruntime_providers_shared.dll": "551d0e1fe4c227d8542314ba718d52f4379e0c7bfe729a37c59833a884e27b4d",
+  "node_modules/sherpa-onnx-win-x64/onnxruntime.dll": "7f66f939a881baf4f46a2216496798edf4a1429878b646d12674aa62f27d8a25",
+  "node_modules/sherpa-onnx-win-x64/sherpa-onnx-c-api.dll": "a04ecaa783110bb823e712e0b15f9c38382d793e40410ba9350929b6716c07ec",
+  "node_modules/sherpa-onnx-win-x64/sherpa-onnx.node": "8501a425761496a0938d9cb53ee4f012dc69b1dfc4ea26c8fabac1dbf5d785fd"
+}

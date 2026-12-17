@@ -17,8 +17,8 @@ using Microsoft.Win32;
 
 [assembly: AssemblyTitle("轻译 · 离线翻译")]
 [assembly: AssemblyProduct("轻译桌面版")]
-[assembly: AssemblyVersion("1.4.0.0")]
-[assembly: AssemblyFileVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.5.0.0")]
+[assembly: AssemblyFileVersion("1.5.0.0")]
 [assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
 namespace QingYi {
     internal sealed partial class Desktop {
@@ -55,7 +55,7 @@ namespace QingYi {
 #if QA
                 return ui.Test(args);
 #else
-                ui.win.SourceInitialized+=delegate {ui.Register();};
+                ui.win.SourceInitialized+=delegate {ui.Register();ui.SyncCaptionModel();};
                 bool first=true;
                 ui.win.Loaded+=delegate {if(first&&args.Length>0)ui.OpenPath(args[0]);first=false;};
                 return app.Run(ui.win);
@@ -106,6 +106,7 @@ namespace QingYi {
             B("Paste").Click+=delegate {Paste();};
             B("Snip").Click+=delegate {Take();};
             B("Preferences").Click+=delegate {Settings(false);};
+            B("Captions").Click+=delegate {ToggleCaptions();};
             B("Web").Click+=delegate {Settings(true);};
             B("Images").Click+=delegate {Mode(false);};
             B("TextMode").Click+=delegate {Mode(true);src.Focus();};
@@ -135,7 +136,7 @@ namespace QingYi {
             };
             win.PreviewKeyDown+=Keys;
             win.Closed+=delegate{
-                closing=true;++version;Discard();idle.Stop();engine.Dispose();
+                closing=true;StopCaptions();SyncCaptionModel();++version;Discard();idle.Stop();engine.Dispose();
                 ReleaseShortcuts();StopSpeech();voiceEngine.Dispose();
                 if(hook!=null)hook.RemoveHook(HotkeyProc);
             };
@@ -152,7 +153,7 @@ namespace QingYi {
                 int action=bindings[wp.ToInt32()];
                 if(configuring&&captureKey!=null){captureKey(current[action]);return IntPtr.Zero;}
                 if(!snipping&&!closing&&win.IsEnabled&&!configuring)
-                    win.Dispatcher.BeginInvoke(new Action(delegate{if(action==0)Take();else ToggleSelection();}));
+                    win.Dispatcher.BeginInvoke(new Action(delegate{if(action==0)Take();else if(action==1)ToggleSelection();else ToggleCaptions();}));
             }
             return IntPtr.Zero;
         }

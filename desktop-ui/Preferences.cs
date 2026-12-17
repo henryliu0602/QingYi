@@ -13,11 +13,13 @@ namespace QingYi {
         internal sealed class Prefs {
             public int Capture {get;set;}
             public int Select {get;set;}
+            public bool Prewarm {get;set;}
+            public int Caption {get;set;}
             // Keep the original on-disk property name for existing installations.
             public bool Hold {get;set;}
             public int Delay {get;set;}
             public int Schema {get;set;}
-            public Prefs(){Capture=0x351;Select=0x353;}
+            public Prefs(){Capture=0x351;Select=0x353;Caption=0x356;Prewarm=true;}
         }
         // Low byte is a virtual key, next byte uses the Windows MOD_* bitmask.
         static bool Valid(int chord){
@@ -51,6 +53,11 @@ namespace QingYi {
                         // v1.3.0 measured how long the mouse was pressed. A delay in
                         // the new format starts after release and defaults to zero.
                         if(p.Schema<2||p.Delay<0||p.Delay>1500)p.Delay=0;
+                        // An earlier install may already use Ctrl+Alt+V for another action.
+                        if(!Valid(p.Caption)||p.Caption==p.Capture||p.Caption==p.Select){
+                            foreach(int key in new[]{0x356,0x377,0x378})
+                                if(key!=p.Capture&&key!=p.Select){p.Caption=key;break;}
+                        }
                         return p;
                     }
                 }
@@ -72,16 +79,17 @@ namespace QingYi {
         Action<int> captureKey;
         Prefs prefs=new Prefs();
         readonly Dictionary<int,int> bindings=new Dictionary<int,int>();
-        readonly int[] current={0,0};
+        readonly int[] current={0,0,0};
+        string CaptionHotText {get{return current[2]==0?"":Describe(current[2]);}}
         readonly DispatcherTimer holdTimer=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(15)};
         int NextId(){int k=0x3F2C;while(bindings.ContainsKey(k))k++;return k;}
         void InstallShortcuts(){
             prefs=ReadPrefs(SettingsPath);
-            for(int i=0;i<2;i++){
-                int wanted=i==0?prefs.Capture:prefs.Select;
-                int fallback=i==0?0x375:0x376;
-                foreach(int chord in new[]{wanted,fallback}){
-                    if(chord!=wanted&&chord==(i==0?prefs.Select:prefs.Capture))continue;
+            int[] wanted={prefs.Capture,prefs.Select,prefs.Caption};
+            int[] fallback={0x375,0x376,0x377};
+            for(int i=0;i<wanted.Length;i++){
+                foreach(int chord in new[]{wanted[i],fallback[i]}){
+                    if(chord!=wanted[i]&&Array.IndexOf(wanted,chord)>=0)continue;
                     int id=NextId();
                     if(RegisterHotKey(hwnd,id,(uint)(0x4000|(chord>>8)),(uint)(chord&255))){
                         bindings.Add(id,i);current[i]=chord;break;
@@ -90,11 +98,12 @@ namespace QingYi {
             }
             holdTimer.Tick+=PollHold;
             UpdateKeys();
-            if(current[0]!=prefs.Capture||current[1]!=prefs.Select)
-                Tell("部分热键被占用。本次截图 "+Describe(current[0])+"   ·   划词开关 "+Describe(current[1])+"   可在「快捷键」中修改。",true);
+            if(current[0]!=prefs.Capture||current[1]!=prefs.Select||current[2]!=prefs.Caption)
+                Tell("热键冲突，可在「快捷键」中修改。截图 "+Describe(current[0])+" · 划词 "+Describe(current[1])+" · 听译 "+Describe(current[2]),true);
         }
         void UpdateKeys(){
             hotText=current[0]==0?"":Describe(current[0]);
+            UpdateCaptionButton();
             L("Keys").Text=hotText;L("Keys").Visibility=Visible(current[0]!=0&&(win.ActualWidth<=0||win.ActualWidth>=876));
             var switchButton=B("SelectionKey");
             switchButton.Content=(prefs.Hold?"●  划词已开":"○  划词已关")+(current[1]==0?"":"    "+Describe(current[1]));
@@ -119,13 +128,13 @@ namespace QingYi {
             bindings.Clear();
         }
         string Change(Prefs requested){
-            if(!Valid(requested.Capture)||!Valid(requested.Select))return "请选择有效的快捷键。";
-            if(requested.Capture==requested.Select)return "截图和划词需要不同的快捷键。";
-            int[] next={requested.Capture,requested.Select};
+            int[] next={requested.Capture,requested.Select,requested.Caption};
+            foreach(int key in next)if(!Valid(key))return "请选择有效的快捷键。";
+            if(new HashSet<int>(next).Count!=next.Length)return "截图、划词和听译需要不同的快捷键。";
             var plan=new Dictionary<int,int>();
             var added=new List<int>();
             try{
-                for(int i=0;i<2;i++){
+                for(int i=0;i<next.Length;i++){
                     int reuse=-1;
                     foreach(var pair in bindings)if(current[pair.Value]==next[i])reuse=pair.Key;
                     if(reuse>=0){plan[reuse]=i;continue;}
@@ -140,7 +149,7 @@ namespace QingYi {
                 bindings.Clear();
                 foreach(var item in plan)bindings[item.Key]=item.Value;
                 added.Clear();
-                current[0]=next[0];current[1]=next[1];prefs=requested;UpdateKeys();
+                next.CopyTo(current,0);prefs=requested;UpdateKeys();
                 return null;
             }finally{foreach(int id in added)UnregisterHotKey(hwnd,id);}
         }
@@ -153,34 +162,37 @@ namespace QingYi {
             dialog.Resources.MergedDictionaries.Add(win.Resources);
             Func<string,Button> btn=k=>(Button)dialog.FindName(k);
             var note=(TextBlock)dialog.FindName("Feedback");
+            var prewarm=(CheckBox)dialog.FindName("Prewarm");
             var check=(CheckBox)dialog.FindName("AutoHold");
             var delay=(ComboBox)dialog.FindName("Delay");
             var times=new[]{0,200,400,600,900,1200};
             delay.ItemsSource=new[]{"松手即译","延迟 200 毫秒","延迟 400 毫秒","延迟 600 毫秒","延迟 900 毫秒","延迟 1200 毫秒"};
-            var fields=new[]{btn("CapKey"),btn("TextKey")};
-            var keys=new[]{current[0]==0?prefs.Capture:current[0],current[1]==0?prefs.Select:current[1]};
+            var fields=new[]{btn("CapKey"),btn("TextKey"),btn("CaptionKey")};
+            var keys=new[]{prefs.Capture,prefs.Select,prefs.Caption};
+            for(int i=0;i<keys.Length;i++)if(current[i]!=0)keys[i]=current[i];
             int focus=-1;
             Action<int> show=delegate(int index){
                 focus=index;
-                for(int i=0;i<2;i++){
+                for(int i=0;i<fields.Length;i++){
                     fields[i].Content=focus==i?"按下新的组合键":Describe(keys[i]);
                     fields[i].Background=new System.Windows.Media.SolidColorBrush(focus==i?
                         System.Windows.Media.Color.FromRgb(202,248,230):System.Windows.Media.Color.FromRgb(242,248,246));
                 }
             };
             Action<Prefs> fill=delegate(Prefs value){
-                check.IsChecked=value.Hold;
+                check.IsChecked=value.Hold;prewarm.IsChecked=value.Prewarm;
                 delay.SelectedIndex=Math.Max(0,Array.IndexOf(times,value.Delay));
                 show(-1);
             };
             fill(prefs);
-            fields[0].Click+=delegate{show(0);note.Text="可按 Esc 取消录入。";};
-            fields[1].Click+=delegate{show(1);note.Text="可按 Esc 取消录入。";};
+            foreach(var field in fields)field.Click+=delegate(object sender,RoutedEventArgs e){
+                show(Array.IndexOf(fields,(Button)sender));note.Text="可按 Esc 取消录入。";
+            };
             captureKey=delegate(int chord){
                 if(focus<0)return;
                 if(!Valid(chord)){note.Text="请用 Ctrl 或 Alt 搭配字母或数字，也可用 F1 至 F11。";return;}
                 keys[focus]=chord;show(-1);
-                note.Text=keys[0]==keys[1]?"两组快捷键不能相同。":"点击「保存并启用」后生效。";
+                note.Text=new HashSet<int>(keys).Count!=keys.Length?"三组快捷键不能重复。":"点击「保存并启用」后生效。";
             };
             dialog.Closed+=delegate{captureKey=null;};
             dialog.Deactivated+=delegate{if(focus>=0)show(-1);};
@@ -193,13 +205,14 @@ namespace QingYi {
                 int chord=((int)Keyboard.Modifiers<<8)|KeyInterop.VirtualKeyFromKey(k);
                 captureKey(chord);
             };
-            btn("Reset").Click+=delegate{var defaults=new Prefs();keys[0]=defaults.Capture;keys[1]=defaults.Select;fill(defaults);note.Text="已填入默认设置，保存后生效。";};
+            btn("Reset").Click+=delegate{var defaults=new Prefs();keys[0]=defaults.Capture;keys[1]=defaults.Select;keys[2]=defaults.Caption;fill(defaults);note.Text="已填入默认设置，保存后生效。";};
             btn("Save").Click+=delegate{
                 if(focus>=0){note.Text="请先录入按键或按 Esc 取消录入。";return;}
-                var next=new Prefs{Capture=keys[0],Select=keys[1],Hold=check.IsChecked==true,Delay=times[Math.Max(0,delay.SelectedIndex)]};
+                var next=new Prefs{Capture=keys[0],Select=keys[1],Caption=keys[2],Prewarm=prewarm.IsChecked==true,Hold=check.IsChecked==true,Delay=times[Math.Max(0,delay.SelectedIndex)]};
                 string error=Change(next);
                 if(error!=null){note.Text=error;return;}
-                Tell("快捷键已生效。截图 "+hotText+"   ·   划词开关 "+Describe(current[1])+(prefs.Hold?"（已开）":"（已关）"));
+                SyncCaptionModel();
+                Tell("快捷键已生效。截图 "+hotText+" · 划词 "+Describe(current[1])+(prefs.Hold?"（已开）":"（已关）")+" · 听译 "+CaptionHotText);
                 dialog.Close();
             };
             btn("Cancel").Click+=delegate {dialog.Close();};

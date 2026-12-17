@@ -1,6 +1,6 @@
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="轻译  ·  划词与截图翻译" Width="1140" Height="740" MinHeight="540" MinWidth="820"
+ Title="轻译  ·  划词、截图与实时听译" Width="1140" Height="740" MinHeight="540" MinWidth="820"
  WindowStartupLocation="CenterScreen" Background="#F1F5F4" AllowDrop="True"
  FontFamily="Microsoft YaHei UI, Segoe UI" Foreground="#1B3439" FontSize="14"
  UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" SnapsToDevicePixels="True">
@@ -110,7 +110,7 @@
        <Button Name="TextMode" Style="{StaticResource small}" FontWeight="SemiBold" Content="文字" Padding="14,6"/>
       </StackPanel>
      </Border>
-     <Button Name="Preferences" Style="{StaticResource small}" Foreground="#08766A" Margin="7,0,0,0" Padding="8,6" ToolTip="修改截图和自动划词开关的快捷键，设置松手后的延迟">
+     <Button Name="Preferences" Style="{StaticResource small}" Foreground="#08766A" Margin="7,0,0,0" Padding="8,6" ToolTip="修改截图、听译和自动划词的快捷键，设置松手后的延迟">
       <StackPanel Orientation="Horizontal"><Path Data="M1,2 H20 V15 H1 Z M4,6 H5 M9,6 H11 M15,6 H17 M5,11 H16" Width="22" Height="17" Stroke="#08766A" Margin="0,0,6,0"/><TextBlock Text="快捷键"/></StackPanel>
      </Button>
     </StackPanel>
@@ -245,6 +245,12 @@
   <DockPanel Grid.Row="2" Margin="25,0" LastChildFill="True">
    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="14,0,0,0">
     <Button Name="Web" Style="{StaticResource small}" FontWeight="SemiBold" Foreground="#075F54" Content="浏览器插件" ToolTip="在 Chrome 和 Edge 里启用整页翻译与网页划词" Margin="0,0,9,0"/>
+    <Button Name="Captions" Style="{StaticResource small}" FontWeight="SemiBold" Margin="0,0,9,0" Padding="10,6" AutomationProperties.Name="实时听译">
+     <StackPanel Orientation="Horizontal">
+      <Path Width="18" Height="16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M1,6 V10 M5,3 V13 M9,1 V15 M13,4 V12 M17,6 V10"/>
+      <TextBlock Name="CaptionLabel" Text="实时听译" Margin="6,0,0,0"/>
+     </StackPanel>
+    </Button>
     <Button Name="SelectionKey" Style="{StaticResource small}" Foreground="#086F60" Content="划词    Ctrl + Alt + S" Margin="0,0,14,0"/>
     <Ellipse Width="7" Height="7" Fill="#198773" Margin="0,0,7,0"/>
     <TextBlock Text="本机离线" FontSize="12" Foreground="#426A63" VerticalAlignment="Center"/>

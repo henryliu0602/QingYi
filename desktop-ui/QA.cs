@@ -36,9 +36,9 @@ namespace QingYi {
             var check=new DispatcherFrame();
             int outcome=1;
             win.Dispatcher.BeginInvoke(new Action(async delegate{
-                try{if(args.Length==3)await PaperTest(args);else if(args.Length==4)await ReportedCases(args);else await Scenario();outcome=0;}
+                try{if(args.Length==3&&(args[1]=="--direct"||args[1]=="--loop"))await TestCaptions(args[2],args[1]=="--direct");else if(args.Length==3)await PaperTest(args);else if(args.Length==4)await ReportedCases(args);else await Scenario();outcome=0;}
                 catch(Exception error){Console.WriteLine(error);}
-                finally{ReleaseShortcuts();voiceEngine.Dispose();engine.Dispose();idle.Stop();check.Continue=false;}
+                finally{closing=true;StopCaptions();SyncCaptionModel();ReleaseShortcuts();voiceEngine.Dispose();engine.Dispose();idle.Stop();check.Continue=false;}
             }));
             Dispatcher.PushFrame(check);return outcome;
         }
@@ -135,15 +135,15 @@ namespace QingYi {
             Console.WriteLine("Selection binding: "+Describe(current[1]));
             Check(!Valid(0x243)&&!Valid(0x173)&&!Valid(0x41)&&Valid(0x353)&&Valid(0x75)&&Describe(0x651)=="Ctrl + Shift + Q","shortcut validation and display");
             Check(Change(new Prefs{Capture=0x351,Select=0x351})!=null,"duplicate shortcut rejection");
-            if(bindings.Count==2){
+            if(current[0]!=0&&current[1]!=0&&current[2]!=0){
                 int capture=current[0],select=current[1];
-                Check(Change(new Prefs{Capture=select,Select=capture})==null&&current[0]==select&&current[1]==capture,"swap two active shortcuts");
+                Check(Change(new Prefs{Capture=select,Select=capture,Caption=current[2]})==null&&current[0]==select&&current[1]==capture,"swap two active shortcuts");
                 if(RegisterHotKey(hwnd,0x3FFA,0x4007,0x78)){
                     try{
-                        Check(Change(new Prefs{Capture=0x778,Select=capture})!=null&&current[0]==select&&current[1]==capture,"shortcut conflict keeps working pair");
+                        Check(Change(new Prefs{Capture=0x778,Select=capture,Caption=current[2]})!=null&&current[0]==select&&current[1]==capture,"shortcut conflict keeps working pair");
                     }finally{UnregisterHotKey(hwnd,0x3FFA);}
                 }
-                Check(Change(new Prefs{Capture=capture,Select=select})==null,"restore active pair");
+                Check(Change(new Prefs{Capture=capture,Select=select,Caption=current[2]})==null,"restore active pair");
             }
             var saved=Path.Combine(dump,"shortcuts.test.json");
             WritePrefs(new Prefs{Capture=0x75,Select=0x653,Hold=true,Delay=900},saved);
@@ -152,7 +152,7 @@ namespace QingYi {
             WritePrefs(new Prefs(),saved);
             Check(ReadPrefs(saved).Select==0x353,"restore shortcut defaults");
             Check(!prefs.Hold&&prefs.Delay==0,"new installs default to off and immediate translation on mouse release");
-            if(bindings.Count==2){
+            if(current[1]!=0){
                 int switchId=0;
                 foreach(var pair in bindings)if(pair.Value==1)switchId=pair.Key;
                 bool routed=false;

@@ -11,3 +11,7 @@ __pycache__/
 Thumbs.db
 .env
 .env.*
+
+/desktop-stage/runtime/live/node_modules/
+/desktop-stage/runtime/live/*.onnx
+/desktop-stage/runtime/live/tokens.txt

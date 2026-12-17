@@ -1,0 +1,17 @@
+QingYi · Windows live captions
+
+X-ASR streaming Zipformer transducer, 160 ms, zh-en punct int8 (2026-06-05)
+https://github.com/Gilgamesh-J/X-ASR
+https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-x-asr-160ms-streaming-zipformer-transducer-zh-en-punct-int8-2026-06-05.tar.bz2
+Archive SHA256 8a6fca056e1a342546edd78be4d50274e2c01898e7b8ae8fc336f6410319c399
+Only encoder.int8.onnx and joiner.int8.onnx (renamed encoder.onnx and joiner.onnx),
+decoder.onnx and tokens.txt are required. See X-ASR-LICENSE.txt (Apache 2.0).
+
+Sherpa-ONNX 2.0.4 (sherpa-onnx-node / sherpa-onnx-win-x64)
+https://github.com/k2-fsa/sherpa-onnx
+See sherpa-onnx-LICENSE.txt (Apache 2.0). npm package integrity in package-lock.json.
+
+ONNX Runtime CPU (bundled with sherpa-onnx-win-x64)
+https://github.com/microsoft/onnxruntime
+See onnxruntime-LICENSE.txt and onnxruntime-ThirdPartyNotices.txt.
+

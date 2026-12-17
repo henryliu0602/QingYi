@@ -32,7 +32,16 @@ for directory,names in [
     ('src/vendor','bergamot-translator.js bergamot.wasm DEPENDENCIES.txt MPL-2.0.txt NOTICE.txt'),
     ('ocr','LICENSE NOTICE.txt detect.cjs layout.cjs paper.cjs recognize.cjs tesseract-core-lstm.js tesseract-core-lstm.wasm tesseract-core-simd-lstm.js tesseract-core-simd-lstm.wasm')]:
     files.extend(runtime/directory/n for n in names.split())
-assert set(files[1:])=={f for f in runtime.rglob('*') if f.is_file()}
+live=runtime/'live'
+caption_files=json.loads((here/'caption-files.json').read_text('utf-8'))
+for name,expected in caption_files.items():
+    f=live/name
+    assert f.resolve().is_relative_to(live.resolve()) and sha(f.read_bytes())==expected, f
+    files.append(f)
+files.extend(live/name for name in ['listen.cjs','package.json','package-lock.json','NOTICE.txt',
+    'sherpa-onnx-LICENSE.txt','X-ASR-LICENSE.txt','onnxruntime-LICENSE.txt','onnxruntime-ThirdPartyNotices.txt'])
+# npm may also install examples and unrelated bindings. Package only the audited ASR files.
+assert {f for f in files[1:] if live not in f.parents}=={f for f in runtime.rglob('*') if f.is_file() and live not in f.parents}
 assert sha((runtime/'node.exe').read_bytes())=='3602f2bb1a10f2cbab4c36886218a33c1ab3db87290e73b033c46c77147d0237'
 assert sha((runtime/'src/voice/model.onnx').read_bytes())=='fbae9257e1e05ffc727e951ef9b9c98418e6d79f1c9b6b13bd59f5c9028a1478'
 manifest=json.loads((runtime/'src/manifest.json').read_bytes())
@@ -47,7 +56,8 @@ for f in files:
 hashes={f.relative_to(stage).as_posix():sha(f.read_bytes()) for f in sorted(files)}
 (stage/'CHECKSUMS.txt').write_bytes(''.join(h+'  '+name+'\n' for name,h in hashes.items()).encode())
 files.append(stage/'CHECKSUMS.txt')
-zname='QingYi-1.4.0-Windows-x64.zip'
+zname='QingYi-1.5.0-Windows-x64.zip'
+outputs.mkdir(parents=True,exist_ok=True)
 temp=outputs/(zname+'.partial')
 with zipfile.ZipFile(temp,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=6) as z:
     for f in sorted(files):
@@ -66,8 +76,6 @@ for f in files:
         shutil.copyfile(f,output)
 for path,expected in hashes.items():
     assert sha((target/path).read_bytes())==expected,path
-for key,label in [('in-place','选区高亮'),('in-place-crop','二次框选'),('overlay','叠放译文'),('original','查看原文'),('word','英美读音'),('preferences','快捷键设置'),('desktop-word','文字翻译')]:
-    shutil.copyfile(work/('desktop-check-140/'+key+'.png'),outputs/('轻译-1.4.0-'+label+'.png'))
 digest_hash=hashlib.sha256()
 with (outputs/zname).open('rb') as f:
     for chunk in iter(lambda:f.read(2**20),b''):digest_hash.update(chunk)
