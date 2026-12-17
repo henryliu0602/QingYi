@@ -1,0 +1,73 @@
+{
+  "project": "https://github.com/tesseract-ocr/tessdata_fast",
+  "version": "4.1.0",
+  "commit": "65727574dfcd264acbb0c3e07860e4e9e9b22185",
+  "license": "Apache-2.0",
+  "files": {
+    "LICENSE": {
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7"
+    },
+    "ara.traineddata": {
+      "bytes": 1432056,
+      "sha256": "e3206d3dc87fd50c24a0fb9f01838615911d25168f4e64415244b67d2bb3e729",
+      "git_blob": "c8d129c67821c1592cac46836686b057ecc203dc"
+    },
+    "chi_sim.traineddata": {
+      "bytes": 2469156,
+      "sha256": "a5fcb6f0db1e1d6d8522f39db4e848f05984669172e584e8d76b6b3141e1f730",
+      "git_blob": "388bac276d033d06e5ed5ba7a7ad14ae58f97dab"
+    },
+    "deu.traineddata": {
+      "bytes": 1525436,
+      "sha256": "19d219bbb6672c869d20a9636c6816a81eb9a71796cb93ebe0cb1530e2cdb22d",
+      "git_blob": "97ed7b2b60f2771c07040660ef0f6daf596dc7bf"
+    },
+    "eng.traineddata": {
+      "bytes": 4113088,
+      "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "git_blob": "bbef4675053b5b468cdb477053e28b1c698ba08e"
+    },
+    "fra.traineddata": {
+      "bytes": 1130365,
+      "sha256": "ced037562e8c80c13122dece28dd477d399af80911a28791a66a63ac1e3445ca",
+      "git_blob": "d9e2b2160be0d1ca3b8f1bf2730fae476ef3b4a6"
+    },
+    "ita.traineddata": {
+      "bytes": 2701314,
+      "sha256": "b8f89e1e785118dac4d51ae042c029a64edb5c3ee42ef73027a6d412748d8827",
+      "git_blob": "edbffbe0e51892b240630b5eeabededa7e7c9c4f"
+    },
+    "jpn.traineddata": {
+      "bytes": 2471260,
+      "sha256": "1f5de9236d2e85f5fdf4b3c500f2d4926f8d9449f28f5394472d9e8d83b91b4d",
+      "git_blob": "c4178f89991bde90b7fdc647e3e1901868423bd0"
+    },
+    "kor.traineddata": {
+      "bytes": 1677415,
+      "sha256": "6b85e11d9bbf07863b97b3523b1b112844c43e713df8b66418a081fd1060b3b2",
+      "git_blob": "60986d44497689f3abace0b148199476d93292e1"
+    },
+    "por.traineddata": {
+      "bytes": 1982756,
+      "sha256": "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb",
+      "git_blob": "e9f373e95c66b4bf557c263721ef31f78e5bc301"
+    },
+    "rus.traineddata": {
+      "bytes": 3861738,
+      "sha256": "e16e5e036cce1d9ec2b00063cf8b54472625b9e14d893a169e2b0dedeb4df225",
+      "git_blob": "b146cb2263acbc6383f8e92ea0ce759537687bb8"
+    },
+    "spa.traineddata": {
+      "bytes": 2294433,
+      "sha256": "6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464",
+      "git_blob": "72e901f13ca52cfe34cf239a368b9ed3c0ddaf26"
+    },
+    "vie.traineddata": {
+      "bytes": 531275,
+      "sha256": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+      "git_blob": "e54a5912fb634c581c4a45ae9f37cbc021ec7140"
+    }
+  }
+}

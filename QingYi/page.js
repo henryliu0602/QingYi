@@ -18,7 +18,7 @@
   let active = null;
 
   function translatable(text) {
-    return /(?!\p{Script=Han})\p{L}/u.test(text) &&
+    return !QYChinese(text) && /(?!\p{Script=Han})\p{L}/u.test(text) &&
       !/^(?:(?:[a-z][\w+.-]*:\/\/|www\.|mailto:|data:)\S+|[^\s@]+@[^\s@]+\.[^\s@]+|[A-Za-z0-9+/=_-]{150,})$/i.test(text);
   }
 
@@ -82,6 +82,8 @@
       const known = s.known.get(node);
       const parent = node.parentElement;
       if (known?.output === raw || !eligible(node, memo) || !translatable(raw.trim())) return;
+      if (raw.length<32 && parent.matches('a,b,span,strong,em,i') && parent.parentElement &&
+          parent.parentElement.matches('p,li,td,blockquote,h1,h2,h3,h4') && QYChinese(parent.parentElement.textContent)) return;
       const lang = parent.closest('[lang]')?.getAttribute('lang')?.trim() || '';
       const parts = split(raw, lang);
       if (!parts.length) return;

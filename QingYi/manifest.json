@@ -2,9 +2,9 @@
   "manifest_version": 3,
   "name": "轻译 · 离线划词与整页翻译",
   "short_name": "轻译",
-  "version": "1.2.1",
+  "version": "1.4.0",
   "minimum_chrome_version": "116",
-  "description": "长按划词，查看英语单词的英美音标、点击朗读。支持整页翻译与还原。内置 11 种语言，翻译和发音均在本机完成。",
+  "description": "一键开关自动划词，拖选或双击后松手即译。支持英美音标与发音、整页翻译与还原。内置 11 种语言，翻译和发音均在本机完成。",
   "icons": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"},
   "permissions": ["storage","contextMenus","offscreen"],
   "host_permissions": ["https://firefox-settings-attachments.cdn.mozilla.net/*"],
@@ -20,12 +20,12 @@
   "options_ui": {"page":"options.html", "open_in_tab":true},
   "content_scripts": [{
     "matches":["http://*/*","https://*/*","file:///*"],
-    "js":["languages.js","page.js","pronunciation.js","content.js"],
+    "js":["languages.js","page.js","pronunciation.js","shortcuts.js","content.js"],
     "all_frames":true,
     "run_at":"document_idle"
   }],
   "commands": {
     "translate-page":{"suggested_key":{"default":"Alt+J"},"description":"翻译整页 / 恢复原文"},
-    "selection":{"suggested_key":{"default":"Alt+S"},"description":"翻译选中文字"}
+    "selection":{"suggested_key":{"default":"Alt+S"},"description":"开启 / 关闭自动划词"}
   }
 }

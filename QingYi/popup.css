@@ -33,7 +33,7 @@
 [hidden] { display: none !important }
 body {
   margin: 0;
-  width: 344px;
+  width: 366px;
   max-height: 560px;
   overflow-y: auto;
   background: var(--paper);
@@ -134,13 +134,31 @@ kbd {
   border-radius: 5px;
   letter-spacing: .2px;
 }
-#report, #alert, #keyHint { color: var(--muted); font-size: 12px; margin: 10px 2px 0 }
+#report, #alert { color: var(--muted); font-size: 12px; margin: 10px 2px 0 }
+.keyEntry { display:flex; align-items:center; width:100%; gap:10px; margin:10px 0 0; padding:8px 3px; font-weight:600 }
+.keyEntry svg { color:var(--muted) }
+#keyHint { margin-left:auto; background:var(--tint); border-radius:7px; padding:4px 11px; color:var(--accent); font-size:13px }
+.keyEntry:hover #keyHint { color:var(--button-text); background:var(--button) }
+#keyPanel { padding:10px 13px; border:1px solid var(--line); border-radius:13px; background:var(--surface) }
+#keyPanel div { display:flex; gap:8px; align-items:center; justify-content:space-between; margin:4px 0; font-size:13px }
+#keyPanel button { padding:6px 10px; border-radius:8px; background:var(--tint); color:var(--accent); font-weight:600 }
+#keyPanel button:hover { outline:1px solid var(--accent) }
+#keyPanel button[aria-pressed] { font-family:"Segoe UI","Microsoft YaHei UI",sans-serif; min-width:110px }
+#keyPanel button[aria-pressed=true], #keyPanel #saveKeys { background:var(--button); color:var(--button-text) }
+#keyPanel p { font-size:12px; margin:8px 0 0; color:var(--muted) }
+#keyPanel #keyHelp { margin-bottom:10px; color:var(--accent) }
+#keyPanel #keyHelp.invalid { color:var(--warn) }
 kbd.unset { border: none; padding: 0; font-weight: 400 }
 #report.warning, #alert { color: var(--warn) }
 progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: var(--accent) }
-.gesture { gap: 10px; margin: 20px 0 16px; padding: 0 3px }
+.gesture { gap: 10px; margin: 8px 0 12px; padding: 11px 14px; border-radius:14px; border:1px solid var(--line); background:var(--surface) }
+.gesture:has(#hold:checked) { background:color-mix(in srgb,var(--tint) 62%,var(--surface)); border-color:color-mix(in srgb,var(--accent) 25%,var(--surface)) }
+.gesture:has(#hold:checked) .mouse {color:var(--accent)}
+.keyEntry { margin-bottom:8px }
 .mouse { align-self: flex-start; margin-top: 1px; color: var(--muted) }
 .settings > label { font-weight: 600; cursor: pointer }
+.settings kbd { margin-left:6px; color:var(--accent) }
+.gesture:has(#hold:checked) .mouse { color:var(--accent) }
 .duration { margin-top: 3px; font-size: 12px; color: var(--muted); gap: 3px }
 .duration .picker { background: var(--tint); border-radius: 6px }
 .duration select { padding: 3px 21px 3px 8px; font-weight: 600 }
@@ -167,3 +185,7 @@ footer { border-top: 1px solid var(--line) }
   #hold { appearance: auto }
   #hold::before { display: none }
 }
+.toggle-actions { display:grid; justify-items:center;gap:3px; margin-left:auto;flex:none }
+.toggle-actions #hold {margin:0}
+#holdAction {color:var(--accent);background:transparent;padding:2px;font-size:12px;font-weight:600;white-space:nowrap}
+#holdAction:hover {text-decoration:underline}

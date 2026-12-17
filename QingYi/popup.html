@@ -6,6 +6,7 @@
   <title>轻译</title>
   <link rel="stylesheet" href="popup.css">
   <script src="languages.js" defer></script>
+  <script src="shortcuts.js" defer></script>
   <script src="popup.js" defer></script>
 </head>
 <body>
@@ -23,7 +24,7 @@
   </header>
   <main>
     <div id="update" hidden>
-      <button id="reload" class="action primary">重新加载轻译，启用新版英音</button>
+      <button id="reload" class="action primary">重新加载轻译，启用新版功能</button>
       <p>加载完成后，请刷新要翻译的网页。</p>
     </div>
     <div class="route">
@@ -35,6 +36,33 @@
       </label>
       <svg class="arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-6-6 6 6-6 6"/></svg>
       <span>简体中文</span>
+    </div>
+    <div class="gesture">
+      <svg class="mouse" aria-hidden="true" viewBox="0 0 24 24">
+        <rect x="5" y="2" width="14" height="20" rx="7"/>
+        <path d="M5 10h14M12 2v8"/>
+        <path d="M6 9h5V3.4A6 6 0 0 0 6 9Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <div class="settings">
+        <label for="hold">自动划词 <kbd id="selectionKey">Alt + S</kbd></label>
+        <div class="duration">
+          拖选或双击
+          <label class="picker">
+            <select id="delay" aria-label="自动划词触发时间" disabled>
+              <option value="0" selected>松手即译</option>
+              <option value="300">长按 0.3 秒</option>
+              <option value="500">长按 0.5 秒</option>
+              <option value="800">长按 0.8 秒</option>
+              <option value="1200">长按 1.2 秒</option>
+            </select>
+            <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
+          </label>
+        </div>
+      </div>
+      <div class="toggle-actions">
+        <input type="checkbox" role="switch" id="hold" aria-label="自动划词" disabled>
+        <button type="button" id="holdAction" disabled>开启划词</button>
+      </div>
     </div>
     <button id="page" class="action primary" disabled>
       <svg id="documentIcon" aria-hidden="true" viewBox="0 0 24 24">
@@ -55,8 +83,7 @@
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M9 3.5h1q2 0 2 2 0-2 2-2h1M9 20.5h1q2 0 2-2 0 2 2 2h1M12 5.5v13M8 8H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h4M16 8h4a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-4"/>
       </svg>
-      <span>划词翻译与英美发音</span>
-      <kbd id="selectionKey">Alt + S</kbd>
+      <span>翻译选中文字</span><span class="entryHint">单词可听英美音</span>
     </button>
     <button id="text" class="action text">
       <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -69,30 +96,17 @@
         <path d="M3 13 13 3M5 3h8v8"/>
       </svg>
     </button>
-    <p id="keyHint" hidden>可在浏览器的扩展管理页设置快捷键。</p>
-    <div class="gesture">
-      <svg class="mouse" aria-hidden="true" viewBox="0 0 24 24">
-        <rect x="5" y="2" width="14" height="20" rx="7"/>
-        <path d="M5 10h14M12 2v8"/>
-        <path d="M6 9h5V3.4A6 6 0 0 0 6 9Z" fill="currentColor" stroke="none"/>
-      </svg>
-      <div class="settings">
-        <label for="hold">长按划词翻译</label>
-        <div class="duration">
-          拖选文字，按住左键
-          <label class="picker">
-            <select id="delay" aria-label="长按触发时间" disabled>
-              <option value="300">0.3 秒</option>
-              <option value="500" selected>0.5 秒</option>
-              <option value="800">0.8 秒</option>
-              <option value="1200">1.2 秒</option>
-            </select>
-            <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
-          </label>
-        </div>
-      </div>
-      <input type="checkbox" role="switch" id="hold" checked disabled>
-    </div>
+    <button class="keyEntry" id="editKeys" aria-expanded="false" aria-controls="keyPanel" disabled>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.3m3.6 0h.3m3.6 0h.3m3.6 0h.3M6 12h.3m3.6 0h.3m3.6 0h.3m3.6 0h.3M8 15h8"/></svg>
+      网页快捷键<span id="keyHint" role="status">改键</span>
+    </button>
+    <section id="keyPanel" hidden aria-label="更改网页快捷键">
+      <div><label for="recordPage">整页翻译 / 恢复</label><button id="recordPage"></button></div>
+      <div><label for="recordSelection">自动划词开关</label><button id="recordSelection"></button></div>
+      <p id="keyHelp" role="status"></p>
+      <div><button id="defaultKeys">跟随浏览器</button><button id="saveKeys">保存</button></div>
+      <p>仅在普通网页生效。浏览器或系统保留的组合键可能无法使用。</p>
+    </section>
     <div id="alert" role="alert" hidden></div>
   </main>
   <footer>

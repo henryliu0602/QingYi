@@ -1,0 +1,130 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" WindowStyle="None" ResizeMode="NoResize"
+ Title="轻译 · 上下对照" Background="Transparent" AllowsTransparency="True" WindowStartupLocation="Manual"
+ Topmost="True" ShowInTaskbar="True" UseLayoutRounding="True" SnapsToDevicePixels="True"
+ FontFamily="Microsoft YaHei UI, Segoe UI" Foreground="#1B3049" FontSize="13"
+ TextOptions.TextFormattingMode="Display">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#405472"/>
+   <Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="8,6"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Button">
+     <Border Name="Box" CornerRadius="8" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Background" Value="#DDE9FF"/><Setter Property="Foreground" Value="#284F98"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Background" Value="#C6DAFF"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".42"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style TargetType="Path">
+    <Setter Property="Stroke" Value="#445F82"/><Setter Property="StrokeThickness" Value="1.55"/>
+    <Setter Property="StrokeLineJoin" Value="Round"/><Setter Property="StrokeStartLineCap" Value="Round"/>
+    <Setter Property="StrokeEndLineCap" Value="Round"/><Setter Property="VerticalAlignment" Value="Center"/>
+  </Style>
+ </Window.Resources>
+ <Grid>
+  <Grid Name="Paper">
+  <Border Margin="6" CornerRadius="15" Background="White">
+   <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="2" Color="#203553" Opacity=".24"/></Border.Effect>
+  </Border>
+  <Border Margin="6" CornerRadius="15" BorderBrush="#ACC3E2" BorderThickness="1">
+   <Border.Background>
+    <LinearGradientBrush StartPoint="0,0" EndPoint="0.85,0.5">
+     <GradientStop Color="#ECF4FF" Offset="0"/><GradientStop Color="#FAFCFF" Offset=".33"/><GradientStop Color="#FFFFFF" Offset=".92"/>
+    </LinearGradientBrush>
+   </Border.Background>
+   <Grid>
+    <Grid.RowDefinitions>
+     <RowDefinition Name="PhotoRow"/>
+     <RowDefinition Height="*"/>
+     <RowDefinition Name="FootRow" Height="45"/>
+    </Grid.RowDefinitions>
+    <Border Name="ImagePanel" Background="#F0F5F4" CornerRadius="14,14,0,0" BorderBrush="#DCE7E4" BorderThickness="0,0,0,1">
+     <Grid Name="Preview" Background="Transparent" ClipToBounds="True" Margin="2,2,2,1"/>
+    </Border>
+    <Grid Name="TextRow" Grid.Row="1" Margin="14,6,11,5" ClipToBounds="True">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition/></Grid.ColumnDefinitions>
+     <Path Name="Quote" Data="M0,13 V9 Q0,2 7,0 L8,3 Q4,5 4,8 H8 V14 H0 Z M11,13 V9 Q11,2 18,0 L19,3 Q15,5 15,8 H19 V14 H11 Z" VerticalAlignment="Top" Margin="3,10,0,0" StrokeThickness="0" Fill="#739DD7" Width="20" Height="16" HorizontalAlignment="Left"/>
+     <StackPanel Name="Pager" Visibility="Collapsed" VerticalAlignment="Center" Margin="-8,0,2,0">
+      <Button Name="Prev" ToolTip="上一页" Height="27" Padding="4" Background="#E7EFFC"><Path Width="13" Height="8" Data="M1,7 L6.5,1 L12,7"/></Button>
+      <TextBlock Name="Progress" HorizontalAlignment="Center" FontFamily="Segoe UI" Foreground="#46669C" Margin="0,3" FontSize="11"/>
+      <Button Name="Next" ToolTip="下一页" Height="27" Padding="4" Background="#E7EFFC"><Path Width="13" Height="8" Data="M1,1 L6.5,7 L12,1"/></Button>
+     </StackPanel>
+     <Grid Grid.Column="1">
+      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+      <DockPanel Name="WordRow" LastChildFill="True" Visibility="Collapsed">
+       <TextBlock Name="Headword" FontFamily="Segoe UI" MaxWidth="146" TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="19" Margin="0,0,12,2" VerticalAlignment="Center"/>
+       <StackPanel Name="Voices" Orientation="Horizontal" Visibility="Collapsed" Height="35" VerticalAlignment="Center" ClipToBounds="True">
+<Button Name="UK" Padding="8,4" Margin="0,0,7,0" BorderThickness="0" FontSize="13" Foreground="#30517B">
+ <StackPanel Orientation="Horizontal">
+  <TextBlock Text="英" FontWeight="Bold" VerticalAlignment="Center"/>
+  <TextBlock Name="UKIPA" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="15" Margin="6,0,7,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="112"/>
+  <Path Data="M1,5 H4 L8,1 V13 L4,9 H1 Z M11,4 Q14,7 11,10 M13,1 Q19,7 13,13" Stroke="#345C90" StrokeThickness="1.4" VerticalAlignment="Center" Width="18" Height="15"/>
+ </StackPanel>
+</Button>
+<Button Name="US" Padding="8,4" Margin="0,0,7,0" BorderThickness="0" FontSize="13" Foreground="#30517B">
+ <StackPanel Orientation="Horizontal">
+  <TextBlock Text="美" FontWeight="Bold" VerticalAlignment="Center"/>
+  <TextBlock Name="USIPA" FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="15" Margin="6,0,7,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="112"/>
+  <Path Data="M1,5 H4 L8,1 V13 L4,9 H1 Z M11,4 Q14,7 11,10 M13,1 Q19,7 13,13" Stroke="#345C90" StrokeThickness="1.4" VerticalAlignment="Center" Width="18" Height="15"/>
+ </StackPanel>
+</Button>
+</StackPanel>
+      </DockPanel>
+      <TextBox Grid.Row="1" Name="Answer" TextWrapping="Wrap" FontSize="19" Foreground="#152C47" BorderThickness="0"
+       Background="Transparent" IsReadOnly="True" FocusVisualStyle="{x:Null}" Padding="0,1,3,1" VerticalScrollBarVisibility="Hidden"
+       VerticalContentAlignment="Center" HorizontalScrollBarVisibility="Disabled" Block.LineHeight="29"
+       Block.LineStackingStrategy="BlockLineHeight" SelectionBrush="#7E9ACB" IsUndoEnabled="False"/>
+      <TextBlock Grid.Row="1" Name="Pending" TextWrapping="Wrap" FontSize="15" VerticalAlignment="Center"
+       Text="正在识别并翻译…" IsHitTestVisible="False"/>
+     </Grid>
+    </Grid>
+    <ProgressBar Grid.Row="1" Name="Running" Height="3" IsIndeterminate="True" Foreground="#5689DC" Background="#E4EFFE" BorderThickness="0" VerticalAlignment="Bottom" Visibility="Collapsed"/>
+    <Border Grid.Row="2" Name="Handle" Background="#F8FAFE" CornerRadius="0,0,14,14" Padding="9,0"
+     BorderBrush="#E3EAF6" BorderThickness="0,1,0,0" Cursor="SizeAll">
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+      <Button Name="Dock" Content="贴边" ToolTip="自动放到选区旁边" Visibility="Collapsed" Foreground="#345F9D" HorizontalAlignment="Left" VerticalAlignment="Center" Padding="5,5"/>
+       <Button Name="Parallel" Content="并排" Foreground="#345F9D" Background="#EAF2FF" Visibility="Collapsed" Padding="7,5" Margin="4,0,0,0"/>
+      </StackPanel>
+      <StackPanel Name="Grip" HorizontalAlignment="Left" Margin="5,0" Orientation="Horizontal" ClipToBounds="True"
+       VerticalAlignment="Center" ToolTip="按住底栏可移动浮窗">
+       <Image Name="Logo" Width="21" Height="21" RenderOptions.BitmapScalingMode="HighQuality"/>
+       <TextBlock Name="Signature" Text="轻译" FontSize="14" FontWeight="DemiBold" Margin="6,0,0,0" Foreground="#365478" VerticalAlignment="Center"/>
+       <TextBlock Name="LanguageNote" FontSize="12" Foreground="#507973" Margin="12,0,0,0" VerticalAlignment="Center"/>
+      </StackPanel>
+      <StackPanel Name="Actions" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal">
+       <Button Name="Language" ToolTip="选择原文语言，重新识别当前选区" Content="自动识别 ▾"/>
+       <Button Name="Subselect" Visibility="Collapsed" ToolTip="在原应用的截图区域内再框选一段文字">
+        <StackPanel Orientation="Horizontal"><Path Data="M1,5 V1 H5 M11,1 H15 V5 M15,11 V15 H11 M5,15 H1 V11 M5,6 H11 V10 H5 Z" Width="17" Height="17" Margin="0,0,5,0"/><TextBlock Text="框选"/></StackPanel>
+       </Button>
+       <Button Name="All" Content="整图" ToolTip="恢复整张图片并翻译"/>
+       <Button Name="Fit" ToolTip="完整显示截图   Ctrl + 0" Padding="7,6">
+        <Path Data="M1,6 V1 H6 M11,1 H16 V6 M16,11 V16 H11 M6,16 H1 V11" Width="18" Height="18"/>
+       </Button>
+       <Border Width="1" Background="#D3DFEE" Height="16" Margin="4,0"/>
+       <Button Name="Copy" Background="#E5EFFF" Foreground="#2D5894" Padding="10,5" Margin="3,0" FontWeight="DemiBold" ToolTip="复制中文译文">
+        <StackPanel Orientation="Horizontal"><Path Data="M6,4 H14 V15 H5 V4 Z M10,1 H2 V11" Width="16" Height="17" Stroke="#326099" Margin="0,0,5,0"/><TextBlock Name="CopyLabel" Text="复制译文"/></StackPanel>
+       </Button>
+       <Button Name="Overlay" Content="叠放" Width="64" Height="30" FontWeight="SemiBold" Background="#E9F0FF" Foreground="#2A5897" Padding="5,4" Margin="2,0"/>
+       <Button Name="Main" Padding="7" ToolTip="打开主窗口，保留原文和译文">
+        <Path Data="M1,2 H17 V16 H1 Z M1,6 H17 M10,6 V16" Width="19" Height="18"/>
+       </Button>
+       <Button Name="Close" ToolTip="关闭浮窗   Esc" Padding="8,7">
+        <Path Data="M3,3 L15,15 M15,3 L3,15" Width="18" Height="18"/>
+       </Button>
+      </StackPanel>
+     </Grid>
+    </Border>
+   </Grid>
+  </Border>
+  </Grid>
+  <Button Name="Reveal" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed" Background="#DCE9FF" Foreground="#245398" FontWeight="SemiBold" Content="看译文" ToolTip="在原文上显示译文"/>
+ </Grid>
+</Window>

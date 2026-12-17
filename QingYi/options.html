@@ -59,7 +59,7 @@
         <button id="importPack">导入语言包</button>
         <input type="file" accept=".qypack" id="packFile" hidden>
         <details><summary>下载失败怎么办？</summary>
-          可在其他电脑上下载，再导入 .qypack 文件。备用助手需要 Node.js 18+ 和 curl。在安装指南所在文件夹，Windows 用户可双击「备用语言包下载助手.cmd」，macOS 或 Linux 用户可运行 node QingYi/pack-helper.cjs，按提示输入语种代码。
+          可在其他电脑上下载，再导入 .qypack 文件。Windows 合并版附带下载助手。在轻译程序所在文件夹打开终端，运行 <code>.\runtime\node.exe .\runtime\src\pack-helper.cjs</code>，按提示输入语种代码。下载需要联网和 curl。其他系统可用 Node.js 18+ 在插件文件夹运行 <code>node pack-helper.cjs</code>。
         </details>
       </div>
       <div class="toolbar">

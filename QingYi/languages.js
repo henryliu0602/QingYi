@@ -57,3 +57,13 @@ globalThis.QYLanguages = Object.freeze({
   "vi": "越南语"
 });
 globalThis.QYBundled = Object.freeze(["en","ja","ko","fr","de","es","ru","it","pt","ar","vi"]);
+
+// A Chinese sentence remains Chinese when it contains brands, figures or abbreviations.
+// Test the selection itself so an English word in a Chinese page can still be looked up.
+globalThis.QYChinese = function(text) {
+  if (!text || !/\p{Script=Han}/u.test(text) ||
+      /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(text)) return false;
+  const han=(text.match(/\p{Script=Han}/gu)||[]).length;
+  const other=(text.match(/[^\p{Script=Han}\P{L}]/gu)||[]).length;
+  return !other || han*2>=other || (han>=2 && (text.match(/[a-zA-Z]{2,}/g)||[]).length<=2);
+};

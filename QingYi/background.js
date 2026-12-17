@@ -1,9 +1,11 @@
 'use strict';
-importScripts('languages.js','words/forms.js','lookup.js');
+importScripts('languages.js','words/forms.js','lookup.js','shortcuts.js');
 
 chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     const documentUrlPatterns = ['http://*/*','https://*/*','file:///*'];
+    chrome.contextMenus.create({id:'stop-auto',title:'轻译 · 关闭自动划词',contexts:['page','selection'],documentUrlPatterns});
+    chrome.contextMenus.create({id:'restore',title:'轻译 · 关闭整页翻译并还原',contexts:['page','selection'],documentUrlPatterns});
     chrome.contextMenus.create({id:'selection',title:'轻译 · 翻译选中文字',contexts:['selection'],documentUrlPatterns});
     chrome.contextMenus.create({id:'page',title:'轻译 · 翻译整页 / 恢复原文',contexts:['page','link','image','selection'],documentUrlPatterns});
   });
@@ -24,13 +26,40 @@ async function send(tab, cmd, frameId, hotkey = false) {
   }
 }
 chrome.contextMenus.onClicked.addListener((info,tab)=>{
-  send(tab,info.menuItemId,info.menuItemId === 'page' ? 0 : info.frameId);
+  if (info.menuItemId==='stop-auto') {
+    chrome.storage.local.set({hold:false}).then(()=>chrome.tabs.sendMessage(tab.id,{cmd:'auto-status',enabled:false},{frameId:0})).catch(()=>{});
+    return;
+  }
+  send(tab,info.menuItemId,info.menuItemId === 'selection' ? info.frameId : 0);
 });
+let previousKey;
+async function runShortcut(tab,action,origin){
+  if (!Number.isInteger(tab?.id) || !['page','selection'].includes(action)) return;
+  // One keypress can arrive both as a native command and via the focused frame.
+  const now=Date.now();
+  if (previousKey?.tab===tab.id && previousKey.action===action &&
+      now-previousKey.time < (origin===previousKey.origin?75:360)) return;
+  previousKey={tab:tab.id,time:now,action,origin};
+  if (action==='page') return send(tab,'page',0,true);
+  const {hold}=await chrome.storage.local.get({hold:false});
+  const enabled=!hold;
+  await chrome.storage.local.set({hold:enabled});
+  try {
+    await chrome.tabs.sendMessage(tab.id,{cmd:'auto-status',enabled},{frameId:0});
+  } catch {
+    await chrome.action.setTitle({tabId:tab.id,title:'轻译 · 自动划词已'+(enabled?'开启':'关闭')+'，请在普通网页使用'});
+  }
+}
 chrome.commands.onCommand.addListener(async (command,tab)=>{
   const cmd = command === 'translate-page' ? 'page' : command;
   if (cmd !== 'page' && cmd !== 'selection') return;
   if (!Number.isInteger(tab?.id)) tab=(await chrome.tabs.query({active:true,lastFocusedWindow:true}))[0];
-  void send(tab,cmd,cmd === 'page' ? 0 : null,true);
+  const {webKeys}=await chrome.storage.local.get({webKeys:{}});
+  // The browser can consume its original chord before the tab receives keydown.
+  // Honor an override or a swapped assignment even along this route.
+  const native=QYKeys.nativeKeys(await chrome.commands.getAll());
+  const action=QYKeys.resolve(native,webKeys,native[cmd]);
+  await runShortcut(tab,action,'native');
 });
 
 let creating;
@@ -178,21 +207,35 @@ async function translate({texts,langs,source}) {
   return {values:rows.map(r=>r.length && r.every(p=>p.value!=null) ? r.map(p=>p.value).join('') : null),
           codes,missing:[...missing]};
 }
+// Chromium may keep background pages visible (for example in split view).
+// Track only the last tab id with an open lookup in each window.
+const lookupTabs=new Map();
+chrome.tabs.onActivated?.addListener(({tabId,windowId})=>{
+  const old=lookupTabs.get(windowId);
+  if (old==null || old===tabId) return;
+  lookupTabs.delete(windowId);
+  chrome.tabs.sendMessage(old,{cmd:'selection-dismiss'}).catch(()=>{});
+});
+chrome.tabs.onRemoved?.addListener((id,{windowId})=>{
+  if (lookupTabs.get(windowId)===id) lookupTabs.delete(windowId);
+});
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if (sender.id !== chrome.runtime.id) return;
+  if (msg.cmd==='selection-open' && sender.tab) {
+    lookupTabs.set(sender.tab.windowId,sender.tab.id);
+    reply(true);
+    return;
+  }
   if (msg.cmd==='word-info' || msg.cmd==='word-audio') {
     QYLookup(msg).then(reply,()=>reply({error:'无法读取本地发音文件'}));
     return true;
   }
-  if ((msg.cmd==='page-key' || msg.cmd==='selection-key') && sender.tab) {
-    // Some browser hosts deliver the keystroke to the page rather than commands.
-    // Respect the user's binding, including explicitly disabling the shortcut.
-    chrome.commands.getAll().then(commands=>{
-      const page=msg.cmd==='page-key';
-      const binding=commands.find(c=>c.name===(page?'translate-page':'selection'))?.shortcut;
-      if (binding?.toLowerCase()===(page?'alt+j':'alt+s')) {
-        return send(sender.tab,page?'page':'selection',page?0:sender.frameId,true);
-      }
+  if (['web-key','page-key','selection-key'].includes(msg.cmd) && sender.tab) {
+    // Keep supporting older tabs while the user refreshes after updating.
+    const key=msg.cmd==='web-key'?msg.key:msg.cmd==='page-key'?'Alt+J':'Alt+S';
+    Promise.all([chrome.commands.getAll(),chrome.storage.local.get({webKeys:{}})]).then(([commands,{webKeys}])=>{
+      const action=QYKeys.resolve(QYKeys.nativeKeys(commands),webKeys,key);
+      return runShortcut(sender.tab,action,'frame');
     }).then(()=>reply(true),()=>reply(false));
     return true;
   }

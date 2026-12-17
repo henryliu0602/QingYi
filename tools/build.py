@@ -22,7 +22,7 @@ VERSION = json.loads((EXT / 'manifest.json').read_text('utf-8'))['version']
 SOURCES = """
     background.js catalog.json content.js engine.js languages.js manifest.json
     offscreen.html offscreen.js options.css options.html options.js pack-helper.cjs
-    packs.js page.js popup.css popup.html popup.js
+    packs.js page.js popup.css popup.html popup.js shortcuts.js
     audio-host.js lookup.js pronunciation.js voice.mjs
     words/forms.js words/MISAKI-APACHE-2.0.txt words/MISAKI-NOTICE.txt
     icons/16.png icons/32.png icons/48.png icons/128.png

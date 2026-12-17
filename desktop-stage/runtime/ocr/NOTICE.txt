@@ -1,0 +1,11 @@
+轻译桌面版 · 离线文字识别
+
+The unmodified Tesseract.js-core v7.0.0 JavaScript bindings and WebAssembly
+files in this folder are from the tesseract.js-core package, distributed
+under the Apache License, Version 2.0. See LICENSE in this directory.
+
+Source: https://github.com/naptha/tesseract.js-core
+Package: https://registry.npmjs.org/tesseract.js-core/-/tesseract.js-core-7.0.0.tgz
+
+The application uses the local LSTM builds, with WebAssembly SIMD when
+supported. Its language data is stored separately under tessdata.
