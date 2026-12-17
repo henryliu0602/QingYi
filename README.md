@@ -1,21 +1,70 @@
-<img src="QingYi/icons/128.png" alt="轻译" width="64" align="right">
+<div align="center">
+  <img src="QingYi/icons/128.png" width="76" alt="轻译图标">
+  <h1>轻译 · QingYi</h1>
+  <p><strong>在本机查单词、读屏幕、看双栏论文，或把整个网页翻成中文。</strong></p>
+  <p>Windows 桌面版　 ·　 Chrome / Edge 扩展　 ·　 11 种内置语言　 ·　 无需账号</p>
+  <p><a href="https://github.com/henryliu0602/QingYi/releases/download/v1.4.0/QingYi-1.4.0-Windows-x64.zip"><strong>下载 v1.4.0 完整离线包 · Windows x64 · 406 MiB</strong></a></p>
+  <p><a href="#start">快速安装</a>　·　<a href="#desktop">桌面取词与读屏</a>　·　<a href="#browser">浏览器翻译</a>　·　<a href="https://github.com/henryliu0602/QingYi/releases/latest">版本与校验</a>　·　<a href="PRIVACY.md">隐私说明</a></p>
+</div>
 
-# 轻译 QingYi
+![轻译把移动机器人导航论文的标题、摘要和引言按原版式翻成中文，左侧为原文，右侧为译文](docs/paper.png)
 
-**[下载 Windows x64 完整离线包（406 MiB）](https://github.com/henryliu0602/QingYi/releases/download/v1.4.0/QingYi-1.4.0-Windows-x64.zip)** · [版本与校验文件](https://github.com/henryliu0602/QingYi/releases/latest) · [使用说明](desktop-ui/Guide.txt) · [隐私](PRIVACY.md)
+<p align="center"><sub>双栏论文演示稿 · 左边是英文原页，右边是轻译在本机识别、翻译并排版的结果。点击图片可放大。</sub></p>
 
-轻译 v1.4.0 将 Windows 桌面版和 Chrome、Edge 扩展放在同一个离线包中。
+**断网也能用。** 完整包自带文字识别、翻译和英语朗读所需的模型。原文、截图和译文在设备上处理，无需 API 密钥。下载程序、添加语言包和打开在线网页本身需要相应的网络连接。
 
-- 论文截图支持原位翻译和同尺寸并排对照，按段落定位，尽量保留公式、分栏和原图。
-- 增强 WPS PDF 跨进程取词和蓝色高亮识别。扫描件或无法划词时可用截图翻译。
-- 浏览器跳过中文为主的选区，划词卡片可直接关闭自动划词，整页翻译可随时还原。
-- 支持自定义快捷键、英美音标和离线朗读。
+| 想做什么 | 默认快捷键 | 接下来怎么做 |
+| --- | --- | --- |
+| 在 WPS、PDF 或桌面应用里查词 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> | 开启一次，双击单词或拖选句子。再按关闭 |
+| 翻译屏幕、图片或论文 | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Q</kbd> | 框住文字后松手。读论文时可点「并排」 |
+| 在 Chrome 或 Edge 里查词 | <kbd>Alt</kbd> + <kbd>S</kbd> | 双击或拖选。点卡片上的「关闭划词」即可停用 |
+| 翻译当前网页 | <kbd>Alt</kbd> + <kbd>J</kbd> | 再按一次恢复原文 |
 
-下载 **QingYi-1.4.0-Windows-x64.zip** 后完整解压。先退出旧版，再运行轻译.exe。Windows x64 需要 .NET Framework 4.8，程序未签名。安装浏览器插件时加载解压目录中的 `runtime/src`。升级插件后请重新加载并刷新网页。
+<a id="start"></a>
+## 快速安装
 
-桌面截图用 Ctrl+Alt+Q，自动划词用 Ctrl+Alt+S。浏览器划词用 Alt+S，整页翻译和还原用 Alt+J。识别效果受清晰度和版式影响，请对照原文核实公式和专业术语。
+1. 在 [Releases](https://github.com/henryliu0602/QingYi/releases/latest) 下载文件名以 **Windows-x64.zip** 结尾的完整包，解压到固定目录。GitHub 自动生成的 Source code 不含模型。
+2. **桌面版**　运行 `轻译.exe`，保留旁边的 `runtime` 文件夹。需要 Windows x64 和 .NET Framework 4.8。程序未签名，升级前请退出旧版。
+3. **浏览器扩展**　打开 `chrome://extensions` 或 `edge://extensions`，开启「开发者模式」，点「加载已解压的扩展程序」，选择解压后的 **`runtime/src`** 文件夹，再刷新要翻译的网页。两个浏览器分别安装，使用插件时无需启动桌面版。
 
-![桌面取词](docs/desktop.png)
+> 第一次试用可以打开一篇英文网页，按 **Alt + S**，双击一个词。想改键，可在插件的「网页快捷键」或桌面版的「快捷键」中单独设置。
+
+<a id="desktop"></a>
+## 桌面取词与读屏
+
+| 能选中的文字 · 自动划词 | 选不中的文字 · 屏幕框选 |
+| :--- | :--- |
+| 双击 **water**，查看中文、英美音标，点喇叭听本地发音。拖选整句也能翻译。 | 按 **Ctrl + Alt + Q**，框住图片或软件里的外文。译文贴近选区，点「框选」可再选一行。 |
+| ![桌面版 water 的中文释义、英音和美音](docs/desktop.png) | ![屏幕框选两行旅行英语，原文下方显示对应中文](docs/screen.png) |
+
+### 读论文时，保留两栏的位置
+
+按 **Ctrl + Alt + Q** 框选一页或完整的一栏。识别到文档布局时，轻译会参考原文的字号与段落位置放置中文。
+
+- **原位阅读**　点击译文暂时查看原文，再点「看译文」切回。原 PDF 不会被改写。
+- **左右对照**　左右有一侧能放下同尺寸页面时，点「并排」即可得到页首的对照效果。点「原位」返回。
+- **核对细节**　公式、表格、小字号和跨栏长句可能识别有误。可缩小框选范围，或点「译文框」集中阅读。翻页后重新框选。
+
+WPS 无法直接提供选中文字时，自动划词会尝试在本机识别手势附近的蓝色高亮。扫描件、受保护的页面或其他高亮颜色可能无法取词，可改用屏幕框选。
+
+<a id="browser"></a>
+## Chrome 与 Edge
+
+### 双击查词，拖选译句
+
+开启 **Alt + S** 后，选择文字并松手即可。中文为主的选区会跳过，在中文网页里单独选中外语词仍可查询。卡片右上角的 × 只关本次结果，底部的「关闭划词」会停用自动弹窗。
+
+<p align="center"><img src="docs/web-lookup.png" width="640" alt="在 Edge 网页中双击 water，卡片显示本机离线、英美音标和关闭划词按钮"></p>
+
+### 一键翻译整页，再按还原
+
+| 英文原页 | 按 Alt + J 后 |
+| :---: | :---: |
+| ![原始湖边游记网页](docs/web-before.png) | ![同一网页在断网状态下翻成中文，右下方可关闭整页翻译](docs/web-after.png) |
+
+上图来自 **Edge 断网测试**。页面已载入，轻译在本机翻译了标题和两段正文。再按 **Alt + J** 或点「关闭整页翻译」，即可恢复英文。
+
+整页模式也会处理后续加载的普通正文。浏览器内部页面、图片和部分 PDF 阅读器无法注入扩展，可用桌面版读屏。更多操作见[完整使用说明](desktop-ui/Guide.txt)。
 
 ## 语言与网络
 
@@ -28,10 +77,13 @@
 **目标电脑不方便联网时**，可以在能联网的电脑上用备用助手制作语言包。仅这个助手需要 Node.js 18+ 和 curl。Windows 可双击 `备用语言包下载助手.cmd`。也可以在解压目录打开终端，执行下面的命令来下载泰语包。
 
 ```sh
-node QingYi/pack-helper.cjs th
+node runtime/src/pack-helper.cjs th
 ```
 
 把生成的 `QingYi-th.qypack` 复制到目标电脑，再点「离线语言包」里的「导入语言包」。不带参数运行可以查看可选语种。额外语言包和偏好设置分别保存在每个浏览器的本地配置中，换电脑或浏览器时需再次导入或下载。
+
+<details>
+<summary>开发者指南 · 桌面版与扩展构建</summary>
 
 ## 桌面版开发
 
@@ -54,6 +106,8 @@ python tools/build.py
 python tools/build.py --from-dir "/path/to/QingYi"
 node tests/smoke.cjs "/path/to/QingYi"
 ```
+
+</details>
 
 ## 致谢与第三方许可
 
