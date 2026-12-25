@@ -73,7 +73,7 @@ namespace QingYi {
         }
         internal void Write(int session,byte[] packet){
             lock(gate){
-                if(!closed&&active==session)input.Write(packet,0,packet.Length);
+                if(!closed&&active==session){input.Write(packet,0,packet.Length);input.Flush();}
             }
         }
         internal void Disconnect(int session){

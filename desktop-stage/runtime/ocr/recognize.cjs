@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const { paper } = require('./paper.cjs');
+const { paper, screen } = require('./paper.cjs');
 const { layout } = require('./layout.cjs');
 const { detect } = require('./detect.cjs');
 const languages = Object.freeze({
@@ -120,10 +120,12 @@ function readOnce(frame,lang,mode=frame.complex ? 11 : 6) {
       source=source.replace(/(?<=[\p{Script=Han}ぁ-ヿ。！？、，：；]) +(?=[\p{Script=Han}ぁ-ヿ。！？、，：；])/gu,'');
     }
     const confidence = Math.max(0,Math.min(100,api.MeanTextConf()|0));
-    const tsv=frame.complex && mode!==7 && api.GetTSVText(0);
-    const blocks=tsv ? paper(tsv,frame,lang) : null;
-    const spatial=blocks?.length ? blocks.map(b=>b.source).join('\n') : tsv && layout(tsv,lang);
-    return {source:spatial||source,code:lang,confidence,structured:!!spatial,blocks};
+    const tsv = frame.complex && mode!==7 && api.GetTSVText(0);
+    const paperBlocks = tsv && frame.complex ? paper(tsv,frame,lang) : null;
+    const autoPlace = !!(paperBlocks && paperBlocks.length);
+    const blocks = autoPlace ? paperBlocks : (tsv ? screen(tsv,frame,lang) : null);
+    const spatial = autoPlace ? blocks.map(b=>b.source).join('\n') : (tsv && layout(tsv,lang));
+    return {source:spatial||source,code:lang,confidence,structured:!!spatial,blocks,autoPlace};
   } finally {
     api.Clear();
     core.FS.unlink('/input');

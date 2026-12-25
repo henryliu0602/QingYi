@@ -20,11 +20,12 @@
   function effective(native, overrides, action) {
     return custom(overrides,action) ? overrides[action] : native[action];
   }
-  function resolve(native, overrides, key) {
+  function resolve(native, overrides, key, useFallback = false) {
     if (!key) return;
     // An explicit override takes priority if the browser assignment later changes.
     return actions.find(action => overrides?.[action] === key) ||
-      actions.find(action => !custom(overrides,action) && native[action] === key);
+      actions.find(action => !custom(overrides,action) &&
+        (native?.[action] || (useFallback ? fallback[action] : '')) === key);
   }
-  globalThis.QYKeys = Object.freeze({actions, fallback, chord, nativeKeys, effective, resolve});
+  globalThis.QYKeys = Object.freeze({actions, fallback, chord, nativeKeys, custom, effective, resolve});
 })();

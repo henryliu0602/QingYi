@@ -29,6 +29,7 @@ namespace QingYi {
     }
     internal sealed class Response {
         public TextPlace[] blocks {get;set;}
+        public bool autoPlace {get;set;}
         public WordEntry entry {get;set;}
         public int id {get;set;}
         public string error {get;set;}
@@ -70,12 +71,13 @@ namespace QingYi {
             p.Start();p.BeginErrorReadLine();
             return p;
         }
-        internal Task<Response> Submit(int id,string code,string text,BitmapSource image,Int32Rect crop,string accent=null) {
+        internal Task<Response> Submit(int id,string code,string text,BitmapSource image,Int32Rect crop,string accent=null,bool caption=false) {
             int g;lock(guard){g=++generation;}
             return Task.Run(delegate{
                 var json=new JavaScriptSerializer(){MaxJsonLength=24500000};
                 var data=new Dictionary<string,object>{{"id",id},{"code",code}};
                 if(accent!=null)data["accent"]=accent;
+                if(caption)data["caption"]=true;
                 if(image!=null)data["image"]=Picture.Encode(image,crop);
                 else data["text"]=text;
                 var msg=Encoding.UTF8.GetBytes(json.Serialize(data)+"\n");

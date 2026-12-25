@@ -10,20 +10,38 @@ chrome.runtime.onInstalled.addListener(() => {
     chrome.contextMenus.create({id:'page',title:'轻译 · 翻译整页 / 恢复原文',contexts:['page','link','image','selection'],documentUrlPatterns});
   });
 });
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function send(tab, cmd, frameId, hotkey = false) {
   if (!Number.isInteger(tab?.id)) return;
-  const tabId=tab.id;
-  try {
-    await chrome.tabs.sendMessage(tabId,{cmd,hotkey},frameId == null ? {} : {frameId});
-    await chrome.action.setBadgeText({tabId,text:''});
-    await chrome.action.setTitle({tabId,title:'轻译'});
-  } catch {
-    if (cmd!=='page') return;
-    await Promise.allSettled([
-      chrome.action.setBadgeText({tabId,text:'!'}),
-      chrome.action.setTitle({tabId,title:'轻译无法访问此页。请刷新普通网页，或打开「文本翻译」。'})
-    ]);
+  const tabId = tab.id;
+  const target = frameId == null ? {} : {frameId};
+  const maxAttempts = cmd === 'page' ? 5 : 2;
+  const delay = cmd === 'page' ? 180 : 120;
+  let lastErr;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      await chrome.tabs.sendMessage(tabId, {cmd, hotkey}, target);
+      await chrome.action.setBadgeText({tabId, text: ''});
+      await chrome.action.setTitle({tabId, title: '轻译'});
+      return;
+    } catch (err) {
+      lastErr = err;
+      if (attempt === maxAttempts - 1) break;
+      if (cmd === 'page') {
+        try {
+          const info = await chrome.tabs.get?.(tabId);
+          if (info?.status === 'loading') await sleep(delay);
+        } catch {}
+      }
+      await sleep(delay);
+    }
   }
+  if (cmd !== 'page') return;
+  await Promise.allSettled([
+    chrome.action.setBadgeText({tabId, text: '!'}),
+    chrome.action.setTitle({tabId, title: '轻译无法访问此页。请刷新普通网页，或打开「文本翻译」。'})
+  ]);
+  void lastErr;
 }
 chrome.contextMenus.onClicked.addListener((info,tab)=>{
   if (info.menuItemId==='stop-auto') {
@@ -33,27 +51,38 @@ chrome.contextMenus.onClicked.addListener((info,tab)=>{
   send(tab,info.menuItemId,info.menuItemId === 'selection' ? info.frameId : 0);
 });
 let previousKey;
-async function runShortcut(tab,action,origin){
+const inFlight = new Set();
+async function runShortcut(tab, action, origin) {
   if (!Number.isInteger(tab?.id) || !['page','selection'].includes(action)) return;
+  const lockKey = tab.id + ':' + action;
+  if (inFlight.has(lockKey)) return;
   // One keypress can arrive both as a native command and via the focused frame.
-  const now=Date.now();
-  if (previousKey?.tab===tab.id && previousKey.action===action &&
-      now-previousKey.time < (origin===previousKey.origin?75:360)) return;
-  previousKey={tab:tab.id,time:now,action,origin};
-  if (action==='page') return send(tab,'page',0,true);
-  const {hold}=await chrome.storage.local.get({hold:false});
-  const enabled=!hold;
-  await chrome.storage.local.set({hold:enabled});
+  const now = Date.now();
+  if (previousKey?.tab === tab.id && previousKey.action === action &&
+      now - previousKey.time < (origin === previousKey.origin ? 90 : 850)) return;
+  previousKey = {tab: tab.id, time: now, action, origin};
+  inFlight.add(lockKey);
   try {
-    await chrome.tabs.sendMessage(tab.id,{cmd:'auto-status',enabled},{frameId:0});
-  } catch {
-    await chrome.action.setTitle({tabId:tab.id,title:'轻译 · 自动划词已'+(enabled?'开启':'关闭')+'，请在普通网页使用'});
+    if (action === 'page') return await send(tab, 'page', 0, true);
+    const {hold} = await chrome.storage.local.get({hold: false});
+    const enabled = !hold;
+    await chrome.storage.local.set({hold: enabled});
+    try {
+      await chrome.tabs.sendMessage(tab.id, {cmd: 'auto-status', enabled}, {frameId: 0});
+    } catch {
+      await chrome.action.setTitle({tabId: tab.id, title: '轻译 · 自动划词已' + (enabled ? '开启' : '关闭') + '，请在普通网页使用'});
+    }
+  } finally {
+    inFlight.delete(lockKey);
   }
 }
 chrome.commands.onCommand.addListener(async (command,tab)=>{
   const cmd = command === 'translate-page' ? 'page' : command;
   if (cmd !== 'page' && cmd !== 'selection') return;
-  if (!Number.isInteger(tab?.id)) tab=(await chrome.tabs.query({active:true,lastFocusedWindow:true}))[0];
+  if (!Number.isInteger(tab?.id)) {
+    tab = (await chrome.tabs.query({active:true,lastFocusedWindow:true}))[0]
+      || (await chrome.tabs.query({active:true,currentWindow:true}))[0];
+  }
   const {webKeys}=await chrome.storage.local.get({webKeys:{}});
   // The browser can consume its original chord before the tab receives keydown.
   // Honor an override or a swapped assignment even along this route.
@@ -64,17 +93,27 @@ chrome.commands.onCommand.addListener(async (command,tab)=>{
 
 let creating;
 async function openEngine() {
+  if (!chrome.offscreen || !chrome.runtime.getContexts) return;
   if (creating) return creating;
-  creating = (async()=>{
+  creating = (async () => {
     const contexts = await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT']});
     if (!contexts.length) {
-      await chrome.offscreen.createDocument({
-        url:'offscreen.html',reasons:['WORKERS'],
-        justification:'通过独立的 Web Worker 运行离线翻译与英文单词发音模型，以免阻塞网页。'
-      });
+      try {
+        await chrome.offscreen.createDocument({
+          url:'offscreen.html',reasons:['WORKERS'],
+          justification:'通过独立的 Web Worker 运行离线翻译与英文单词发音模型，以免阻塞网页。'
+        });
+      } catch {}
+    }
+    for (let i = 0; i < 6; i++) {
+      try {
+        const pong = await chrome.runtime.sendMessage({cmd:'ping'});
+        if (pong?.ok) return;
+      } catch {}
+      await sleep(60);
     }
   })();
-  try {await creating;} finally {creating = null;}
+  try { await creating; } finally { creating = null; }
 }
 function normalize(s) {
   const tag = (s || '').toLowerCase().split(/[-_]/)[0];
@@ -158,6 +197,16 @@ function split(s) {
   }
   return parts;
 }
+async function inferWithRetry(code, texts) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const result = await chrome.runtime.sendMessage({cmd:'infer',code,texts});
+      if (result) return result;
+    } catch {}
+    if (attempt === 0) await openEngine();
+  }
+  return null;
+}
 async function translate({texts,langs,source}) {
   if (!Array.isArray(texts) || texts.length > 20 || texts.some(s=>typeof s !== 'string') ||
       texts.join('').length>12000) return {error:'请将所选文字缩短至 12000 个字符以内。'};
@@ -193,7 +242,7 @@ async function translate({texts,langs,source}) {
         size += group[i].raw.length;
         batch.push(group[i++]);
       }
-      const result = await chrome.runtime.sendMessage({cmd:'infer',code,texts:batch.map(p=>p.raw)});
+      const result = await inferWithRetry(code, batch.map(p=>p.raw));
       if (!result?.values) throw Error(result?.error || '离线引擎暂时不可用。');
       batch.forEach((part,j)=>{
         if (result.values[j]) {
@@ -230,11 +279,15 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
     QYLookup(msg).then(reply,()=>reply({error:'无法读取本地发音文件'}));
     return true;
   }
+  if (msg.cmd==='keys') {
+    chrome.commands.getAll().then(commands=>reply(QYKeys.nativeKeys(commands)),()=>reply(QYKeys.fallback));
+    return true;
+  }
   if (['web-key','page-key','selection-key'].includes(msg.cmd) && sender.tab) {
     // Keep supporting older tabs while the user refreshes after updating.
     const key=msg.cmd==='web-key'?msg.key:msg.cmd==='page-key'?'Alt+J':'Alt+S';
     Promise.all([chrome.commands.getAll(),chrome.storage.local.get({webKeys:{}})]).then(([commands,{webKeys}])=>{
-      const action=QYKeys.resolve(QYKeys.nativeKeys(commands),webKeys,key);
+      const action=QYKeys.resolve(QYKeys.nativeKeys(commands),webKeys,key,true);
       return runShortcut(sender.tab,action,'frame');
     }).then(()=>reply(true),()=>reply(false));
     return true;

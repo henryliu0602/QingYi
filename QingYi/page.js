@@ -14,8 +14,64 @@
     '[class*="material-symbols-"]'
   ].join(',');
   const MAX_PART = 1200;
+  const OBSERVER_OPTS = {
+    subtree: true, childList: true, characterData: true,
+    attributeFilter: ['class', 'style', 'hidden', 'inert', 'aria-hidden', 'open', 'contenteditable', 'translate']
+  };
   const idle = () => ({phase: 'restored', total: 0, done: 0, failed: 0});
   let active = null;
+
+  function getShadow(el) {
+    if (!el || el.nodeType !== Node.ELEMENT_NODE || el.matches?.('[data-qy-ui]')) return null;
+    if (el.shadowRoot) return el.shadowRoot;
+    try {
+      return globalThis.chrome?.dom?.openOrClosedShadowRoot?.(el) || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function rootOf(node) {
+    if (typeof node.getRootNode === 'function') return node.getRootNode();
+    let cur = node;
+    while (cur.parentNode) cur = cur.parentNode;
+    return cur;
+  }
+
+  function parentEl(node) {
+    if (!node) return null;
+    if (node.parentElement) return node.parentElement;
+    if (node.nodeType === Node.DOCUMENT_FRAGMENT_NODE && node.host) return node.host;
+    const parent = node.parentNode;
+    if (parent && parent.nodeType === Node.DOCUMENT_FRAGMENT_NODE && parent.host) return parent.host;
+    const root = rootOf(node);
+    if (root && root !== node && root.nodeType === Node.DOCUMENT_FRAGMENT_NODE && root.host) return root.host;
+    return null;
+  }
+
+  function inBody(node) {
+    if (!node || !document.body) return false;
+    let cur = node;
+    while (cur) {
+      if (cur === document.body || document.body.contains(cur)) return true;
+      if (cur.nodeType === Node.DOCUMENT_FRAGMENT_NODE && cur.host) {
+        cur = cur.host;
+        continue;
+      }
+      const root = rootOf(cur);
+      if (!root || root === cur || root === document) return false;
+      cur = root.host || null;
+    }
+    return false;
+  }
+
+  function closestLang(element) {
+    for (let e = element; e; e = parentEl(e)) {
+      const lang = e.getAttribute?.('lang')?.trim();
+      if (lang) return lang;
+    }
+    return '';
+  }
 
   function translatable(text) {
     return !QYChinese(text) && /(?!\p{Script=Han})\p{L}/u.test(text) &&
@@ -26,7 +82,7 @@
     // Cache only per scan, since an accordion or tab can become visible later.
     const path = [];
     let show = true;
-    for (let e = element; e; e = e.parentElement) {
+    for (let e = element; e; e = parentEl(e)) {
       if (memo.has(e)) { show = memo.get(e); break; }
       path.push(e);
       if (e.matches(IGNORE) || e.isContentEditable ||
@@ -47,8 +103,14 @@
   }
 
   function eligible(node, memo) {
-    const p = node.parentElement;
-    return p && document.body?.contains(node) && !p.matches('details:not([open])') && visible(p, memo);
+    const p = parentEl(node);
+    return !!(p && inBody(node) && !p.matches('details:not([open])') && visible(p, memo));
+  }
+
+  function observeRoot(s, root) {
+    if (!root || s.observed.has(root)) return;
+    s.observed.add(root);
+    s.observer.observe(root, OBSERVER_OPTS);
   }
 
   // Retain original offsets so translation never erases surrounding whitespace.
@@ -80,11 +142,11 @@
     function read(node) {
       const raw = node.data;
       const known = s.known.get(node);
-      const parent = node.parentElement;
+      const parent = parentEl(node);
       if (known?.output === raw || !eligible(node, memo) || !translatable(raw.trim())) return;
       if (raw.length<32 && parent.matches('a,b,span,strong,em,i') && parent.parentElement &&
           parent.parentElement.matches('p,li,td,blockquote,h1,h2,h3,h4') && QYChinese(parent.parentElement.textContent)) return;
-      const lang = parent.closest('[lang]')?.getAttribute('lang')?.trim() || '';
+      const lang = closestLang(parent);
       const parts = split(raw, lang);
       if (!parts.length) return;
       if (!known) s.refs.add(new WeakRef(node));
@@ -93,16 +155,35 @@
       const nearby = rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
       (nearby ? near : far).push({node, raw, parts, cursor: 0});
     }
-    for (const root of s.roots) {
-      if (!document.body?.contains(root)) continue;
-      let ancestor = root.parentElement;
-      while (ancestor && !s.roots.has(ancestor)) ancestor = ancestor.parentElement;
-      if (ancestor) continue;
-      if (root.nodeType === Node.TEXT_NODE) read(root);
-      else if (root.nodeType === Node.ELEMENT_NODE && visible(root, memo)) {
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) read(walker.currentNode);
+    function scan(startNode) {
+      const stack = [startNode];
+      while (stack.length) {
+        const node = stack.pop();
+        if (!node) continue;
+        if (node.nodeType === Node.TEXT_NODE) {
+          read(node);
+          continue;
+        }
+        if (node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
+          observeRoot(s, node);
+          for (let child = node.lastChild; child; child = child.previousSibling) stack.push(child);
+          continue;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        if (!visible(node, memo)) continue;
+        if (!(node.tagName === 'SLOT' && node.assignedNodes?.({flatten: true}).length)) {
+          for (let child = node.lastChild; child; child = child.previousSibling) stack.push(child);
+        }
+        const sr = getShadow(node);
+        if (sr) stack.push(sr);
       }
+    }
+    for (const root of s.roots) {
+      if (!inBody(root)) continue;
+      let ancestor = parentEl(root);
+      while (ancestor && !s.roots.has(ancestor)) ancestor = parentEl(ancestor);
+      if (ancestor) continue;
+      scan(root);
     }
     s.roots.clear();
     return near.concat(far);
@@ -228,7 +309,7 @@
     if (signal?.aborted || !document.body) return idle();
     const s = active = {
       translate, onStatus, signal, roots: new Set([document.body]), state: idle(),
-      refs: new Set(), known: new WeakMap(), cache: new Map()
+      refs: new Set(), known: new WeakMap(), cache: new Map(), observed: new WeakSet()
     };
     s.observer = new MutationObserver(changes => {
       if (active !== s) return;
@@ -242,10 +323,7 @@
       }
       if (s.roots.size) schedule(s);
     });
-    s.observer.observe(document.documentElement, {
-      subtree: true, childList: true, characterData: true,
-      attributeFilter: ['class', 'style', 'hidden', 'inert', 'aria-hidden', 'open', 'contenteditable', 'translate']
-    });
+    observeRoot(s, document.documentElement);
     signal?.addEventListener('abort', restore, {once: true});
     await drain(s);
     return {...s.state};

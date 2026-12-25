@@ -330,8 +330,10 @@ namespace QingYi {
             B("Scale").Content=Math.Round(view.Scale*100).ToString(CultureInfo.InvariantCulture)+"%";
         }
         TextPlace[] places;
+        bool autoPlace;
         void InvalidateJob(){
             places=null;
+            autoPlace=false;
             StopSpeech();
             entry=null;
             ++version;
@@ -369,6 +371,7 @@ namespace QingYi {
                 if(r.error!=null){Tell(r.error,true);return;}
                 if(image)SetSource(r.source);
                 places=image?r.blocks:null;
+                autoPlace=image&&r.autoPlace;
                 entry=r.entry;
                 dst.Text=r.translation;dst.ScrollToHome();
                 int i=Array.IndexOf(codes,r.code);

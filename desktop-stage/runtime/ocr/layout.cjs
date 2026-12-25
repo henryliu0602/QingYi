@@ -24,6 +24,11 @@ function layout(tsv, lang) {
     if (!group.length) return;
     const low = dense && group.every(w=>w.score<48);
     if (low && group.length<=2 || dense && group.length===1 && group[0].text.length<=2 && group[0].score<77) return;
+    if (dense && !asian && lang!=='ko' && lang!=='ru' && lang!=='ar') {
+      const mean = group.reduce((s,w)=>s+w.score,0)/group.length;
+      const peak = Math.max(...group.map(w=>w.score));
+      if (mean<48 && peak<72) return;
+    }
     let text = group.map(w=>w.text).join(' ').normalize('NFC').replace(/[\u0000-\u001f]/g,' ').trim();
     if (dense && lang==='en') text=text.replace(/^Q\s+(?=Search\b)/i,'').replace(/\s+©$/,'')
       .replace(/\bCtr[iI1](?=\+)/g,'Ctrl');
@@ -76,7 +81,8 @@ function layout(tsv, lang) {
     const paired=left.length>=3 && Math.abs(left.length-right.length)<=1 &&
       left.filter(l=>right.some(r=>Math.abs(l.mid-r.mid)<.6*em)).length>=.8*left.length;
     const sidebar=!paired && best>3*em && (menu(left)&&prose(right) || menu(right)&&prose(left));
-    if (columns || sidebar) return {left,right,sidebar,menu};
+    const wideSplit=!paired && best>6*em && left.length>=1 && right.length>=1;
+    if (columns || sidebar || wideSplit) return {left,right,sidebar:sidebar||wideSplit,menu};
   }
   function arrange(items,depth=0) {
     if (!items.length) return [];

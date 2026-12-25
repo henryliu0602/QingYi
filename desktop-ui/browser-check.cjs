@@ -6,6 +6,7 @@ const src=process.argv[2]?path.resolve(process.argv[2]):path.resolve(__dirname,'
 const read=f=>fs.readFileSync(path.join(src,f),'utf8');
 const manifest=JSON.parse(read('manifest.json'));
 assert.equal(manifest.version,'1.4.0');
+assert.equal(manifest.content_scripts[0].run_at,'document_end');
 assert.deepEqual(manifest.permissions,['storage','contextMenus','offscreen']);
 const run=(ctx,file)=>vm.runInContext(read(file),ctx,{filename:file});
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
@@ -132,5 +133,37 @@ function record(id,e){click(id);ui[id].events.keydown(e);}
   await new Promise(resolve=>setTimeout(resolve,400));
   await command('selection',sender.tab);
   assert.equal(sent.at(-1).msg.cmd,'auto-status');assert.equal(state.hold,true);
-  console.log('PASS popup recording, conflict, save, old-key suppression, live remap, frame routing, deduplication, auto toggle, immediate drag, double-click, selection overlay, Escape, disable and reset');
+  // Test fallback when native shortcut binding is empty (conflict in browser)
+  const nativeEmpty = [{name:'translate-page',shortcut:''},{name:'selection',shortcut:''}];
+  const prevGetAll = chrome.commands.getAll;
+  chrome.commands.getAll = async () => nativeEmpty;
+  state.webKeys = {};
+  const beforeFallback = sent.length;
+  await new Promise(resolve => workerMessage({cmd:'web-key',key:'Alt+J'}, sender, resolve));
+  assert.equal(sent.length, beforeFallback + 1);
+  assert.equal(sent.at(-1).msg.cmd, 'page');
+  // Explicit disable via empty string override must stay disabled
+  state.webKeys = {page:''};
+  await new Promise(resolve => workerMessage({cmd:'web-key',key:'Alt+J'}, sender, resolve));
+  assert.equal(sent.length, beforeFallback + 1);
+  // Cross-origin deduplication (native + frame within 850ms)
+  chrome.commands.getAll = prevGetAll;
+  state.webKeys = {};
+  await new Promise(resolve => setTimeout(resolve, 900));
+  const beforeDedup = sent.length;
+  await command('translate-page', sender.tab);
+  await new Promise(resolve => setTimeout(resolve, 500));
+  await new Promise(resolve => workerMessage({cmd:'web-key',key:'Alt+J'}, sender, resolve));
+  assert.equal(sent.length, beforeDedup + 1);
+  // Offscreen ping probe
+  let offscreenListener;
+  const offCtx = vm.createContext({
+    chrome:{runtime:{id:'test',onMessage:{addListener:f=>offscreenListener=f}}},
+    Worker:class{}, clearTimeout, setTimeout
+  });
+  run(offCtx, 'offscreen.js');
+  let pingReply;
+  offscreenListener({cmd:'ping'}, {id:'test'}, r => pingReply = r);
+  assert.equal(pingReply?.ok, true);
+  console.log('PASS popup recording, conflict, save, old-key suppression, live remap, frame routing, deduplication, auto toggle, immediate drag, double-click, selection overlay, Escape, disable, reset, run_at=document_end, fallback Alt+J, explicit disable, 850ms dedup and offscreen ping');
 })().catch(e=>{console.error(e);process.exitCode=1;});

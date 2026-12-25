@@ -22,7 +22,7 @@
     "matches":["http://*/*","https://*/*","file:///*"],
     "js":["languages.js","page.js","pronunciation.js","shortcuts.js","content.js"],
     "all_frames":true,
-    "run_at":"document_idle"
+    "run_at":"document_end"
   }],
   "commands": {
     "translate-page":{"suggested_key":{"default":"Alt+J"},"description":"翻译整页 / 恢复原文"},

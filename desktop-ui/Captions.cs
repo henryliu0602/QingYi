@@ -34,19 +34,12 @@ namespace QingYi {
         readonly Stopwatch clock=Stopwatch.StartNew();
         CaptionLine latest;
         string translated="", prior="";
-        long lastTranslation=-1000, changed, holdUntil;
-        CaptionLine following;
-        readonly DispatcherTimer release=new DispatcherTimer();
+        long lastTranslation=-1000, changed;
         int serial;
         bool busy;
         public bool Ready {get;private set;}
         internal CaptionSession(CaptionModel engine,Action<string,string> render,Action<string> fail) {
             model=engine;show=render;failed=fail;
-            release.Tick+=delegate{
-                release.Stop();
-                var next=following;following=null;
-                if(next!=null)Receive(next);
-            };
             clear.Tick+=delegate {
                 clear.Stop();latest=null;prior=translated="";show("","");
             };
@@ -67,7 +60,7 @@ namespace QingYi {
         }
         internal async void Start(bool useDevice,Action ready){
             try{
-                var warm=translator.Submit(0,"en","Hello there.",null,Int32Rect.Empty);
+                var warm=translator.Submit(0,"en","Hello there.",null,Int32Rect.Empty,null,true);
                 var init=Task.WhenAll(model.Loading,warm);
                 if(await Task.WhenAny(init,Task.Delay(45000,stop.Token))!=init)throw new TimeoutException();
                 await init;
@@ -113,16 +106,7 @@ namespace QingYi {
         void Receive(CaptionLine next){
             if(stop.IsCancellationRequested)return;
             long now=clock.ElapsedMilliseconds;
-            if(latest!=null && next.seq!=latest.seq && now<holdUntil){
-                following=next;
-                release.Interval=TimeSpan.FromMilliseconds(holdUntil-now);
-                release.Start();
-                return;
-            }
-            release.Stop();following=null;
             clear.Stop();clear.Start();
-            if(next.final && latest!=null && latest.seq==next.seq)
-                holdUntil=Math.Max(holdUntil,now+390);
             if(latest==null||next.text!=latest.text)changed=now;
             if(latest==null||next.seq!=latest.seq){
                 translated=prior="";lastTranslation=-1000;
@@ -132,52 +116,60 @@ namespace QingYi {
             if(!busy)Translate();
         }
         // A single pending slot coalesces hypotheses. Never queue all earlier drafts
-        // behind a slow translation or show the previous sentence after a seek/pause.
+        // behind a slow translation or stall across sentence boundaries.
         async void Translate(){
             busy=true;
             try{
                 while(!stop.IsCancellationRequested && latest!=null){
                     var item=latest;
                     string input=item.text.Trim();
+                    if(input.Length==0)break;
                     bool complete=item.final||".?!".IndexOf(input[input.Length-1])>=0;
                     if(!complete){
-                        // Wait for either a word boundary or a stable draft. Recheck
-                        // the latest value rather than translating partial syllables.
                         long now=clock.ElapsedMilliseconds;
-                        long wait=Math.Max(410-(now-lastTranslation),250-(now-changed));
-                        if(wait>0 && now-lastTranslation<600){
-                            await Task.Delay((int)Math.Min(90,wait),stop.Token);continue;
+                        long gap=110-(now-lastTranslation);
+                        if(gap>0){
+                            await Task.Delay((int)Math.Min(40,gap),stop.Token);continue;
                         }
-                        if(now-changed<250){
-                            int space=input.LastIndexOf(' ');
-                            if(space<2){
-                                await Task.Delay(90,stop.Token);continue;
+                        if(now-changed<220){
+                            char tail=input[input.Length-1];
+                            if(",;.:!?".IndexOf(tail)<0){
+                                int space=input.LastIndexOf(' ');
+                                if(space>=2){
+                                    input=input.Substring(0,space).TrimEnd();
+                                }else{
+                                    await Task.Delay(45,stop.Token);continue;
+                                }
                             }
-                            input=input.Substring(0,space).TrimEnd();
                         }
-                        if(input.Length<5 && !input.Contains(" "))break;
-                        // Avoid translating orphaned articles and prepositions into
-                        // misleading modifiers while the following noun arrives.
+                        if(input.Length<4 && !input.Contains(" "))break;
+                        // Only trim a lone trailing article/preposition to avoid noisy modifiers.
                         string fragment=System.Text.RegularExpressions.Regex.Replace(input,
-                            @"(?i)\s+(?:(?:to|of|at|in|for|with|without|from|on|before|after|through|and|or|but|is|are|was|were|a|an|the)\b\s*)+$","").TrimEnd();
-                        if(fragment.Length>4)input=fragment;
-                        if(input==prior && now-changed<250){
-                            await Task.Delay(90,stop.Token);continue;
+                            @"(?i)\s+(?:a|an|the|to|of)$","").TrimEnd();
+                        if(fragment.Length>=6)input=fragment;
+                        if(input==prior){
+                            if(now-changed<220){
+                                await Task.Delay(45,stop.Token);continue;
+                            }
+                            break;
                         }
                     }
                     if(input==prior || input.Length==0)break;
                     lastTranslation=clock.ElapsedMilliseconds;
-                    var task=translator.Submit(++serial,"en",input,null,Int32Rect.Empty);
+                    var task=translator.Submit(++serial,"en",input,null,Int32Rect.Empty,null,true);
                     if(await Task.WhenAny(task,Task.Delay(5000,stop.Token))!=task)throw new TimeoutException();
                     var result=await task;
                     if(stop.IsCancellationRequested||latest==null)break;
                     if(item.seq!=latest.seq)continue;
-                    if(String.IsNullOrWhiteSpace(result.translation))throw new InvalidDataException();
-                    if(item!=latest&&!latest.text.StartsWith(input,StringComparison.Ordinal))continue;
+                    if(result.error!=null)throw new InvalidDataException();
+                    if(String.IsNullOrWhiteSpace(result.translation)){
+                        prior=input;
+                        if(item==latest)break;
+                        continue;
+                    }
                     prior=input;
                     translated=System.Text.RegularExpressions.Regex.Replace(
                         result.translation.Trim(),@"(?<=[\u3400-\u9fff]),\s*(?=[\u3400-\u9fff])","，");
-                    if(complete)holdUntil=Math.Max(holdUntil,clock.ElapsedMilliseconds+850);
                     show(latest.text,translated);
                     if(item==latest)break;
                 }
@@ -187,7 +179,7 @@ namespace QingYi {
         }
         public void Dispose(){
             if(stop.IsCancellationRequested)return;
-            stop.Cancel();clear.Stop();release.Stop();
+            stop.Cancel();clear.Stop();
             model.Disconnect(session);translator.Dispose();
         }
     }

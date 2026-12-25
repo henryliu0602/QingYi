@@ -31,22 +31,36 @@ namespace QingYi {
             }
             static Brush BackgroundAt(TextPlace item,BitmapSource source,Int32Rect crop){
                 if(source==null||crop.IsEmpty)return Brushes.White;
-                int x=crop.X+(int)(item.x*crop.Width);
+                int x=Math.Max(0,crop.X+(int)(item.x*crop.Width));
                 int w=Math.Min((int)Math.Ceiling(item.w*crop.Width),source.PixelWidth-x);
                 if(w<=0)return Brushes.White;
+                int topY=crop.Y+(int)(item.y*crop.Height);
+                int botY=crop.Y+(int)((item.y+item.h)*crop.Height);
+                var rows=new[]{
+                    Math.Max(crop.Y,topY-2),
+                    Math.Max(crop.Y,topY-1),
+                    crop.Y+(int)((item.y+item.h*0.1)*crop.Height),
+                    crop.Y+(int)((item.y+item.h*0.3)*crop.Height),
+                    crop.Y+(int)((item.y+item.h*0.5)*crop.Height),
+                    crop.Y+(int)((item.y+item.h*0.7)*crop.Height),
+                    crop.Y+(int)((item.y+item.h*0.9)*crop.Height),
+                    Math.Min(crop.Y+crop.Height-1,botY),
+                    Math.Min(crop.Y+crop.Height-1,botY+1)
+                };
                 var strip=new byte[4*w];
                 var bins=new System.Collections.Generic.Dictionary<int,int>();
                 int most=0;
                 Color bg=Colors.White;
-                for(int row=0;row<5;row++){
-                    int y=crop.Y+(int)((item.y+item.h*(row+.5)/5)*crop.Height);
+                for(int r=0;r<rows.Length;r++){
+                    int y=rows[r];
                     if(y<0||y>=source.PixelHeight)continue;
+                    int weight=(r<2||r>=rows.Length-2)?2:1;
                     source.CopyPixels(new Int32Rect(x,y,w,1),strip,w*4,0);
                     for(int col=0;col<w;col+=Math.Max(1,w/64)){
                         int p=col*4;
                         var color=Color.FromRgb(strip[p+2],strip[p+1],strip[p]);
                         int key=(color.R>>3)*1024+(color.G>>3)*32+(color.B>>3);
-                        int count;bins.TryGetValue(key,out count);bins[key]=++count;
+                        int count;bins.TryGetValue(key,out count);count+=weight;bins[key]=count;
                         if(count>most){most=count;bg=color;}
                     }
                 }
@@ -62,7 +76,7 @@ namespace QingYi {
                     var area=new Rect(crop.X+a.x*crop.Width,crop.Y+a.y*crop.Height,a.w*crop.Width,a.h*crop.Height);
                     if(area.Width<4||area.Height<3||string.IsNullOrWhiteSpace(a.text))continue;
                     var color=((SolidColorBrush)backgrounds[i]).Color;
-                    var fg=color.R*3+color.G*6+color.B>1400?Color.FromRgb(27,31,36):Color.FromRgb(240,244,249);
+                    var fg=color.R*299+color.G*587+color.B*114>140000?Color.FromRgb(27,31,36):Color.FromRgb(240,244,249);
                     var face=new Typeface(new FontFamily("Microsoft YaHei UI, Microsoft YaHei, Segoe UI"),FontStyles.Normal,
                         a.heading?FontWeights.Bold:FontWeights.Normal,FontStretches.Normal);
                     double size=Math.Max(3,a.size*crop.Height);
@@ -71,21 +85,52 @@ namespace QingYi {
                         face,size,new SolidColorBrush(fg),VisualTreeHelper.GetDpi(this).PixelsPerDip);
                     text.MaxTextWidth=area.Width;
                     text.Trimming=TextTrimming.None;
-                    // Keep the original line pitch whenever possible, then reduce
-                    // spacing and finally font size inside this paragraph only.
-                    double leading=a.lines>2?1.48:Math.Min(1.53,Math.Max(1.08,pitch/size));
-                    for(int k=0;k<24;k++){
-                        text.SetFontSize(size);
-                        text.LineHeight=Math.Max(1,leading*size);
-                        if(text.Height<=area.Height+.2&&text.Width<=area.Width+.2)break;
-                        if(leading>1.12)leading=Math.Max(1.12,leading-.075);
-                        else size*=.95;
+                    if(a.lines==1){
+                        // Prefer keeping single-line UI labels on one line, shrinking
+                        // gently down to 9 px before allowing wrap.
+                        text.MaxLineCount=1;
+                        text.MaxTextWidth=Math.Max(area.Width,1);
+                        double fitSize=size;
+                        for(int k=0;k<20;k++){
+                            text.SetFontSize(fitSize);
+                            text.LineHeight=Math.Max(1,fitSize*1.2);
+                            if(text.WidthIncludingTrailingWhitespace<=area.Width+.5&&text.Height<=area.Height+1)break;
+                            if(fitSize<=9)break;
+                            fitSize=Math.Max(9,fitSize*.93);
+                        }
+                        if(text.WidthIncludingTrailingWhitespace>area.Width+.5&&fitSize<=9){
+                            text.MaxLineCount=int.MaxValue;
+                            text.MaxTextWidth=area.Width;
+                            for(int k=0;k<12;k++){
+                                text.SetFontSize(fitSize);
+                                text.LineHeight=Math.Max(1,fitSize*1.12);
+                                if(text.Height<=area.Height+.5)break;
+                                fitSize=Math.Max(6,fitSize*.93);
+                            }
+                        }
+                    }else{
+                        // Keep the original line pitch whenever possible, then reduce
+                        // spacing and finally font size inside this paragraph only.
+                        double leading=a.lines>2?1.48:Math.Min(1.53,Math.Max(1.08,pitch/size));
+                        for(int k=0;k<24;k++){
+                            text.SetFontSize(size);
+                            text.LineHeight=Math.Max(1,leading*size);
+                            if(text.Height<=area.Height+.2&&text.Width<=area.Width+.2)break;
+                            if(leading>1.12)leading=Math.Max(1.12,leading-.075);
+                            else size*=.95;
+                        }
                     }
-                    var target=new Rect(Math.Floor(area.X),Math.Floor(area.Y),
-                        Math.Ceiling(area.Right)-Math.Floor(area.Left),Math.Ceiling(area.Bottom)-Math.Floor(area.Top));
+                    double pad=a.lines==1?1:0;
+                    double tx0=Math.Max(crop.X,Math.Floor(area.X)-pad);
+                    double ty0=Math.Max(crop.Y,Math.Floor(area.Y)-pad);
+                    double tx1=Math.Min(crop.Right,Math.Ceiling(area.Right)+pad);
+                    double ty1=Math.Min(crop.Bottom,Math.Ceiling(area.Bottom)+pad);
+                    var target=new Rect(tx0,ty0,Math.Max(0,tx1-tx0),Math.Max(0,ty1-ty0));
                     dc.DrawRectangle(backgrounds[i],null,target);
                     dc.PushClip(new RectangleGeometry(target));
-                    dc.DrawText(text,new Point(area.X,area.Y+Math.Max(0,Math.Min(1.5,(area.Height-text.Height)*.5))));
+                    double drawY=a.lines==1?area.Y+Math.Max(-1,(area.Height-text.Height)*.5):
+                        area.Y+Math.Max(0,Math.Min(1.5,(area.Height-text.Height)*.5));
+                    dc.DrawText(text,new Point(area.X,drawY));
                     dc.Pop();
                     if(a.lines>=3&&!a.heading)BodySize=Math.Max(BodySize,size);
                     Drawn++;
@@ -105,8 +150,10 @@ namespace QingYi {
                 ink.MouseLeftButtonUp+=delegate{if(inPlace)Peek();};
             }
             bool CanPlace(){
+                bool mapped=app.places!=null&&app.places.Length>0;
+                bool small=anchor.Width<work.Width*0.72&&anchor.Height<work.Height*0.62;
                 return !file&&!app.busy&&result.Text.Length>0&&app.entry==null&&anchor.Width>=64&&anchor.Height>=15&&
-                    (app.places!=null&&app.places.Length>0 || textOnly || app.view.Image!=null);
+                    (mapped || textOnly || wpsSelection || small);
             }
             Placement CompactPlacement(){
                 var placement=FitBeside(work,anchor,dpi,HeightFor,forceOverlay);
@@ -126,8 +173,9 @@ namespace QingYi {
                 var paper=Find<Grid>("Paper");
                 var body=Find<Grid>("TextRow");
                 bool mapped=app.places!=null&&app.places.Length>0;
+                bool fullScreenMapped=mapped&&anchor.Width>=work.Width*0.72&&anchor.Height>=work.Height*0.62;
                 bool paragraph=(textOnly||wpsSelection)&&anchor.Height>50*dpi&&result.Text.Length>=35;
-                bool use=CanPlace()&&!plainView&&(forceOverlay||mapped||paragraph);
+                bool use=CanPlace()&&!plainView&&(forceOverlay||(mapped&&(app.autoPlace||fullScreenMapped))||paragraph);
                 if(!use){
                     if(inPlace){
                         Reveal();inPlace=false;

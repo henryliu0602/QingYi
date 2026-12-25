@@ -5,6 +5,25 @@
   const topFrame = window === window.top;
   const prefs = {hold:false, autoDelay:0, source:'auto', installed:[], webKeys:{}};
   const settingsReady = chrome.storage.local.get(prefs).then(v=>Object.assign(prefs,v)).catch(()=>prefs);
+  let nativeKeys = QYKeys.fallback;
+  async function sendRuntime(msg) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (!chrome.runtime?.id) return null;
+      try {
+        return await chrome.runtime.sendMessage(msg);
+      } catch (err) {
+        if (attempt === 1) throw err;
+        await new Promise(resolve => setTimeout(resolve, 120));
+      }
+    }
+    return null;
+  }
+  function refreshNativeKeys() {
+    sendRuntime({cmd:'keys'}).then(keys => {
+      if (keys && typeof keys === 'object') nativeKeys = keys;
+    }).catch(() => {});
+  }
+  refreshNativeKeys();
   let readings;
   chrome.storage.onChanged.addListener((changes,area)=>{
     if (area !== 'local') return;
@@ -13,7 +32,7 @@
     if (!prefs.hold && automatic) closeCard();
   });
 
-  let host, shadow, card, highlight, ribbon, press, sequence=0, pageJob, pageProblem;
+  let host, shadow, card, highlight, ribbon, press, sequence=0, pageJob, pageProblem, lastHotkeyAt=0;
   let automatic=false, selectionColors, toast, toastTimer, swap, reflow;
   const style = [
     ':host {color-scheme:light dark}',
@@ -116,23 +135,135 @@
     unmount();
   }
   function manage() {chrome.runtime.sendMessage({cmd:'manage'}).catch(()=>{});}
-  function textRange() {
-    const field = document.activeElement;
-    if (field?.matches('input,textarea')) {
+  function parentAcrossShadow(el) {
+    if (!el) return null;
+    if (el.parentElement) return el.parentElement;
+    const root = el.getRootNode?.();
+    return root && root.nodeType === 11 ? (root.host || null) : null;
+  }
+  function closestAcrossShadow(el, selector) {
+    for (let cur = el; cur; cur = parentAcrossShadow(cur)) {
+      if (cur.matches?.(selector)) return cur;
+    }
+    return null;
+  }
+  function deepActive() {
+    let el = document.activeElement;
+    while (el && el !== host) {
+      const sr = el.shadowRoot;
+      if (!sr?.activeElement || sr.activeElement === el) break;
+      el = sr.activeElement;
+    }
+    return el;
+  }
+  function shadowRootsFor(e) {
+    const seen = new Set();
+    if (e?.composedPath) {
+      for (const node of e.composedPath()) {
+        if (node && node.nodeType === 11 && node.host && node.host !== host) seen.add(node);
+      }
+    }
+    const activeChain = [];
+    let el = document.activeElement;
+    while (el && el !== host) {
+      const sr = el.shadowRoot;
+      if (!sr) break;
+      activeChain.push(sr);
+      if (!sr.activeElement || sr.activeElement === el) break;
+      el = sr.activeElement;
+    }
+    for (let i = activeChain.length - 1; i >= 0; i--) seen.add(activeChain[i]);
+    return [...seen];
+  }
+  function selectionFrom(s) {
+    if (!s?.rangeCount || s.isCollapsed) return null;
+    const range = s.getRangeAt(0);
+    const text = s.toString().trim();
+    if (!text) return null;
+    return {range, text};
+  }
+  function composedSelection(s, roots) {
+    if (typeof s?.getComposedRanges !== 'function') return null;
+    let ranges = null;
+    try { ranges = roots.length ? s.getComposedRanges({shadowRoots: roots}) : s.getComposedRanges(); } catch {}
+    if (!ranges?.length) {
+      try { ranges = roots.length ? s.getComposedRanges(...roots) : s.getComposedRanges(); } catch {}
+    }
+    const sr = ranges?.[0];
+    if (!sr || sr.collapsed) return null;
+    if (sr.startContainer?.getRootNode?.() !== sr.endContainer?.getRootNode?.()) return null;
+    try {
+      const range = document.createRange();
+      range.setStart(sr.startContainer, sr.startOffset);
+      range.setEnd(sr.endContainer, sr.endOffset);
+      const text = range.toString().trim();
+      if (!text) return null;
+      return {range, text};
+    } catch { return null; }
+  }
+  function allOpenShadows() {
+    const roots = [];
+    if (!document.body) return roots;
+    const stack = [document.body];
+    while (stack.length && roots.length < 512) {
+      const node = stack.pop();
+      if (!node || node === host) continue;
+      if (node.nodeType === 1) {
+        if (node.shadowRoot) {
+          roots.push(node.shadowRoot);
+          stack.push(node.shadowRoot);
+        }
+        for (let child = node.firstElementChild; child; child = child.nextElementSibling) stack.push(child);
+      } else if (node.nodeType === 11) {
+        for (let child = node.firstElementChild; child; child = child.nextElementSibling) stack.push(child);
+      }
+    }
+    return roots.reverse();
+  }
+  function textRange(e) {
+    const field = deepActive();
+    if (field?.matches?.('input,textarea')) {
       if (field.matches('input[type=password i]') || field.selectionStart == null ||
           field.selectionEnd <= field.selectionStart) return null;
       return {text:field.value.slice(field.selectionStart,field.selectionEnd).trim(),
-              rect:field.getBoundingClientRect(),lang:field.closest('[lang]')?.lang || ''};
+              rect:field.getBoundingClientRect(),lang:closestAcrossShadow(field,'[lang]')?.getAttribute?.('lang') || ''};
     }
-    const s = getSelection();
-    if (!s?.rangeCount || s.isCollapsed) return null;
-    const range = s.getRangeAt(0);
+    const roots = shadowRootsFor(e);
+    let found = null;
+    for (const sr of roots) {
+      if (typeof sr.getSelection === 'function') {
+        found = selectionFrom(sr.getSelection());
+        if (found) break;
+      }
+    }
+    if (!found) {
+      const s = getSelection();
+      found = selectionFrom(s);
+      if (found) {
+        const sc = found.range.startContainer;
+        const innerSr = sc?.nodeType === 1 ? sc.shadowRoot : null;
+        if (innerSr && typeof innerSr.getSelection === 'function') {
+          found = selectionFrom(innerSr.getSelection()) || found;
+        }
+      }
+      if (!found) {
+        const allRoots = roots.length ? roots : allOpenShadows();
+        for (const sr of allRoots) {
+          if (typeof sr.getSelection === 'function') {
+            found = selectionFrom(sr.getSelection());
+            if (found) break;
+          }
+        }
+        if (!found) found = composedSelection(s, allRoots);
+      }
+    }
+    if (!found) return null;
+    const {range, text} = found;
     const anchor=range.startContainer;
-    const parent=anchor.nodeType===1 ? anchor : anchor.parentElement;
-    if (!parent || host?.contains(parent)) return null;
-    const text=s.toString().trim();
-    if (!text) return null;
-    return {text,rect:range.getBoundingClientRect(),range:range.cloneRange(),lang:parent.closest('[lang]')?.lang || ''};
+    const parent=anchor.nodeType===1 ? anchor : (anchor.parentElement || anchor.parentNode?.host);
+    if (!parent || host?.contains(parent) || closestAcrossShadow(parent,'[data-qy-ui]')) return null;
+    return {text,rect:range.getBoundingClientRect(),range:range.cloneRange(),
+            lang:closestAcrossShadow(parent,'[lang]')?.getAttribute?.('lang') || ''};
   }
 
   function markSelection(selection) {
@@ -398,16 +529,28 @@
   // Translate once, on release. Never read editable controls for automatic lookup.
   function cancelPress(){press=null;}
   const editable='input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]';
+  function eventTarget(e) {
+    const path = e?.composedPath?.();
+    if (path?.length) {
+      for (const node of path) if (node?.nodeType === 1) return node;
+    }
+    return e?.target;
+  }
   function excluded(target) {
-    return target===host || target?.isContentEditable || target?.closest?.(editable);
+    if (!target) return false;
+    for (let cur = target; cur; cur = parentAcrossShadow(cur)) {
+      if (cur === host || cur.isContentEditable || cur.matches?.(editable)) return true;
+    }
+    return false;
   }
   window.addEventListener('mousedown',e=>{
     if (!e.isTrusted || e.target===host) return;
     cancelPress();
     if (e.button===2) return;
     if (card) closeCard();
-    if (!prefs.hold || e.button!==0 || e.altKey || e.ctrlKey || e.metaKey || excluded(e.target)) return;
-    let previous=prefs.autoDelay && !excluded(document.activeElement) ? textRange() : null;
+    const target = eventTarget(e);
+    if (!prefs.hold || e.button!==0 || e.altKey || e.ctrlKey || e.metaKey || excluded(target)) return;
+    let previous=prefs.autoDelay && !excluded(deepActive()) ? textRange(e) : null;
     if (previous) {
       const r=previous.rect;
       if (e.clientX<r.left || e.clientX>r.right || e.clientY<r.top || e.clientY>r.bottom) previous=null;
@@ -418,14 +561,16 @@
     if (!e.isTrusted || !press || e.button!==0) return;
     const down=press;
     cancelPress();
-    if (!prefs.hold || !chrome.runtime?.id || excluded(e.target) || excluded(document.activeElement) ||
+    const target = eventTarget(e);
+    if (!prefs.hold || !chrome.runtime?.id || excluded(target) || excluded(deepActive()) ||
         performance.now()-down.start<prefs.autoDelay-5) return;
     const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y);
     if (!moved && down.detail<2 && e.detail<2 && !down.previous) return;
-    const selection=textRange() || (moved<6 ? down.previous : null);
+    const selection=textRange(e) || (moved<6 ? down.previous : null);
     if (!selection?.text || !selection.range) return;
     for(const node of [selection.range.startContainer,selection.range.endContainer]) {
-      if(node && excluded(node.nodeType===1?node:node.parentElement)) return;
+      const el = node ? (node.nodeType===1 ? node : (node.parentElement || node.parentNode?.host)) : null;
+      if (el && excluded(el)) return;
     }
     show(selection,true);
   },true);
@@ -436,7 +581,7 @@
     if (card || highlight || swap) closeCard();
   }
   window.addEventListener('blur',leaveSelection);
-  document.addEventListener('visibilitychange',()=>{if (document.hidden) leaveSelection();});
+  document.addEventListener('visibilitychange',()=>{if (document.hidden) leaveSelection(); else refreshNativeKeys();});
   window.addEventListener('popstate',leaveSelection);
   window.addEventListener('hashchange',leaveSelection);
   window.navigation?.addEventListener('currententrychange',leaveSelection);
@@ -444,10 +589,10 @@
     if (e.key==='Escape') {cancelPress();if(card)closeCard();else if(pageJob)restore();}
     if (!e.isTrusted || e.repeat || e.isComposing || !chrome.runtime?.id) return;
     const key=QYKeys.chord(e);
-    const action=QYKeys.resolve(QYKeys.fallback,prefs.webKeys,key);
+    const action=QYKeys.resolve(nativeKeys,prefs.webKeys,key,true);
     if (!action) return;
-    if (prefs.webKeys?.[action]===key) e.preventDefault();
-    chrome.runtime.sendMessage({cmd:'web-key',key}).catch(()=>{});
+    e.preventDefault();
+    sendRuntime({cmd:'web-key',key}).catch(()=>{});
   },true);
   window.addEventListener('resize',()=>{if(card) reflow?.();});
   window.addEventListener('pagehide',leaveSelection);
@@ -488,9 +633,16 @@
     QYPage.restore();
     pageProblem='';
   }
-  function togglePage() {
+  function togglePage(hotkey = false) {
     if (!topFrame) return;
-    if (pageJob) { restore();return; }
+    const now = Date.now();
+    if (hotkey && now - lastHotkeyAt < 280) return;
+    lastHotkeyAt = now;
+    if (pageJob) { restore(); return; }
+    if (!document.body) {
+      document.addEventListener('DOMContentLoaded', () => togglePage(false), {once: true});
+      return;
+    }
     closeCard();
     pageProblem='';
     const job=pageJob={controller:new AbortController(),source:prefs.source};
@@ -528,7 +680,7 @@
     if (!['page','status','selection','restore'].includes(msg.cmd)) return;
     settingsReady.then(()=>{
       const selected=textRange();
-      if (msg.cmd==='page') togglePage();
+      if (msg.cmd==='page') togglePage(!!msg.hotkey);
       if (msg.cmd==='restore') restore();
       if (msg.cmd==='selection') show(selected || {text:'',rect:{left:18,top:10,bottom:10}});
       reply({...QYPage.status(),selected:!!selected?.text && !QYChinese(selected.text)});

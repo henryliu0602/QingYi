@@ -25,6 +25,10 @@ function startWorker() {
   worker.onerror = () => dispose('翻译线程启动失败。请重新加载扩展。');
 }
 chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+  if (msg.cmd === 'ping' && sender.id === chrome.runtime.id && !sender.tab) {
+    reply({ok: true});
+    return;
+  }
   if (msg.cmd !== 'infer' || sender.id !== chrome.runtime.id || sender.tab) return;
   clearTimeout(idleTimer);
   if (!worker) startWorker();

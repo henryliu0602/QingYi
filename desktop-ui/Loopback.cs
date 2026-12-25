@@ -46,6 +46,8 @@ namespace QingYi {
             void GetNextPacketSize(out int frames);
         }
 
+        [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint period);
+        [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint period);
         static void Release(object obj) { if(obj!=null)Marshal.ReleaseComObject(obj); }
         static string DefaultId(IMMDeviceEnumerator devices) {
             IMMDevice device=null;
@@ -78,7 +80,9 @@ namespace QingYi {
             IMMDevice device=null;IAudioClient audio=null;IAudioCaptureClient capture=null;
             IntPtr format=IntPtr.Zero;
             bool started=false;
+            bool timerSet=false;
             try {
+                timeBeginPeriod(1);timerSet=true;
                 devices.GetDefaultAudioEndpoint(Render,Multimedia,out device);
                 string id;device.GetId(out id);
                 Guid iid=typeof(IAudioClient).GUID;
@@ -108,17 +112,18 @@ namespace QingYi {
                     long now=clock.ElapsedMilliseconds;
                     // Some devices send no packets at all when playback stops. Keep
                     // the recognizer clock moving so the last utterance can finish.
-                    if(now-last>=60) {
+                    if(now-last>=40) {
                         converter.Silence();
-                        last=Math.Max(last+20,now-40);
+                        last=Math.Max(last+20,now-20);
                     }
                     if(now>=nextCheck) {
                         if(DefaultId(devices)!=id)return;
                         nextCheck=now+1500;
                     }
-                    stop.WaitHandle.WaitOne(8);
+                    stop.WaitHandle.WaitOne(4);
                 }
             }finally{
+                if(timerSet)try{timeEndPeriod(1);}catch{}
                 if(started)try{audio.Stop();}catch(COMException){}
                 Release(capture);Release(audio);Release(device);
                 Marshal.FreeCoTaskMem(format);

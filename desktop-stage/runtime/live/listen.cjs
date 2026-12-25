@@ -1,16 +1,17 @@
 'use strict';
 // stdin: uint32 session + little-endian float32 mono at 16 kHz, in 20 ms blocks, no recordings.
 // stdout: incremental English. Translation runs separately so it can't stall ASR.
+const os = require('node:os');
 const { OnlineRecognizer } = require('./node_modules/sherpa-onnx-node/streaming-asr.js');
 const rec = new OnlineRecognizer({
   featConfig: {sampleRate:16000, featureDim:80},
   modelConfig: {
     transducer:{encoder:'encoder.onnx',decoder:'decoder.onnx',joiner:'joiner.onnx'},
-    tokens:'tokens.txt', modelType:'zipformer2', numThreads:2, provider:'cpu', debug:false
+    tokens:'tokens.txt', modelType:'zipformer2', numThreads:Math.min(4,Math.max(2,os.cpus().length)), provider:'cpu', debug:false
   },
   decodingMethod:'greedy_search',
   enableEndpoint:true,
-  rule1MinTrailingSilence:2.2, rule2MinTrailingSilence:0.44, rule3MinUtteranceLength:35
+  rule1MinTrailingSilence:1.6, rule2MinTrailingSilence:0.34, rule3MinUtteranceLength:28
 });
 let stream=null, session=0, seq=0, last='', offset=0, silent=0;
 const send = msg => process.stdout.write(JSON.stringify(msg)+'\n');
@@ -29,14 +30,14 @@ function decode() {
   // Split for display without resetting the recognizer mid-word. Keep acoustic
   // context across long turns and commit punctuation only after the next word.
   let tail=line.slice(offset);
-  const boundary=tail.match(/^(.{3,}?[.!?])\s+(?=[A-Z])/);
+  const boundary=tail.match(/^(.{3,}?[.!?])\s+(?=\S)/);
   let cut=boundary ? boundary[1].length : 0;
-  if (!cut && tail.length>108) {
-    const clause=Math.max(tail.lastIndexOf(', ',95),tail.lastIndexOf('; ',95));
+  if (!cut && tail.length>84) {
+    const clause=Math.max(tail.lastIndexOf(', ',74),tail.lastIndexOf('; ',74));
     const conjunction=Math.max(...[' and ',' but ',' so ',' which ',' because ',' while ']
-      .map(word=>tail.lastIndexOf(word,92)));
-    cut=clause>42 ? clause+1 : conjunction>43 ? conjunction : tail.lastIndexOf(' ',91);
-    if(cut<1)cut=91;
+      .map(word=>tail.lastIndexOf(word,72)));
+    cut=clause>32 ? clause+1 : conjunction>32 ? conjunction : tail.lastIndexOf(' ',70);
+    if(cut<1)cut=70;
   }
   if (cut) { emit(tail.slice(0,cut),true); offset+=cut; tail=tail.slice(cut); }
   emit(tail,end);
